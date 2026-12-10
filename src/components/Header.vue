@@ -1,7 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowDown, Plus, Shop, Search, ShoppingCart, Star } from '@element-plus/icons-vue'
+import { ArrowDown, Plus, Search, ShoppingCart, Star, Switch } from '@element-plus/icons-vue'
 import { publicImage } from '../assets/publicImage'
 import { useUserStore } from '../stores/user'
 import { useCollectionStore } from '../stores/collection'
@@ -34,7 +34,9 @@ watch(() => user.userInfo, info => {
   <header class="header topbar">
     <div class="topbar-inner">
       <router-link to="/" class="brand" aria-label="汽车大学二手交易平台，返回首页">
-        <span class="brand-icon"><el-icon><Shop /></el-icon></span>
+        <span class="brand-icon" aria-hidden="true">
+          <span class="brand-bag"><el-icon><Switch /></el-icon></span>
+        </span>
         <span class="brand-name"><strong>汽车大学</strong><small>二手交易平台</small></span>
       </router-link>
       <nav class="nav" aria-label="主导航">
@@ -94,20 +96,35 @@ watch(() => user.userInfo, info => {
 }
 a { color: inherit; text-decoration: none; }
 .brand, .nav, .auth-links, .publish, .profile, .search { display: flex; align-items: center; }
-.brand { color: #f2f6ff; gap: 9px; white-space: nowrap; }
-.brand-name { display: grid; gap: 2px; line-height: 1.12; }
-.brand strong { font-size: 20px; font-weight: 750; }
-.brand small { color: #b1c6e4; font-size: 11px; letter-spacing: .1em; }
+.brand { flex: none; gap: 10px; min-height: 44px; border-radius: 9px; color: #f2f8ff; white-space: nowrap; }
+.brand-name { display: grid; gap: 3px; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; }
+.brand strong { font-size: 21px; line-height: 1.12; font-weight: 700; letter-spacing: .045em; }
+.brand small { color: #b0d9e8; font-size: 11.5px; line-height: 1.2; text-align-last: justify; }
 .brand-icon {
   display: grid;
   place-items: center;
-  background: #2b68d4;
-  border: 1px solid #5388db;
-  color: #effcff;
-  border-radius: 12px 12px 12px 4px;
-  width: 36px;
-  height: 36px;
-  font-size: 24px;
+  width: 41px; height: 41px; flex: none;
+  border: 1px solid #82cbe2; border-bottom-color: #407eac;
+  border-radius: 14px 14px 14px 6px;
+  background: radial-gradient(ellipse at 8% 0%, #76f1db9c, transparent 57%),
+    linear-gradient(145deg, #167e96 0%, #2267ad 52%, #2a3b73 100%);
+  box-shadow: inset 0 1px 0 #e6ffff6b, inset 0 -3px 1px #0c2e5d70, 0 2px 6px #050e2059;
+}
+.brand-bag {
+  position: relative; display: grid; place-items: center;
+  width: 53%; height: 44%; margin-top: 5px; border-radius: 3px 3px 5px 5px;
+  color: #164c71; background: linear-gradient(135deg, #fff 10%, #bfefed 100%);
+  box-shadow: 0 2px 2px #10365866;
+}
+.brand-bag::before {
+  content: ''; position: absolute; bottom: 100%;
+  width: 48%; height: 34%; box-sizing: border-box;
+  border: 2px solid #e6fffb; border-bottom: 0; border-radius: 8px 8px 0 0;
+}
+.brand-bag .el-icon { font-size: 15px; }
+@media (hover: hover) {
+  .brand:hover .brand-icon { border-color: #b7f4eb; }
+  .brand:hover small { color: #d2f4fb; }
 }
 .nav { gap: 20px; margin-left: 15px; }
 .nav a, .auth-links a { font-weight: 600; padding-block: 9px; color: #aabedc; white-space: nowrap; }
@@ -147,15 +164,17 @@ a { color: inherit; text-decoration: none; }
   .search input { width: 100%; min-width: 0; height: 31px; }
   .brand { margin-right: auto; }
   .topbar-inner::after { content: ''; width: 100%; order: 3; height: 0; margin-bottom: -8px; }
-  .brand strong { font-size: 20px; }
   .publish { padding: 7px 10px; }
   .username { max-width: 4em; }
 }
 @media (max-width: 420px) {
   .topbar-inner { gap: 6px 9px; }
   .nav { gap: 10px; }
-  .brand-icon { width: 31px; height: 31px; font-size: 21px; }
-  .brand strong { font-size: 17px; }
+  .brand { gap: 7px; }
+  .brand-icon { width: 34px; height: 34px; border-radius: 11px 11px 11px 5px; }
+  .brand-bag .el-icon { font-size: 12px; }
+  .brand strong { font-size: 18px; }
+  .brand small { font-size: 11px; }
   .publish { padding: 6px 8px; }
 }
 </style>
