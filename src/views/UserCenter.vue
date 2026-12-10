@@ -4,13 +4,14 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Box, ShoppingBag } from '@element-plus/icons-vue'
 import SoldStamp from '../components/SoldStamp.vue'
-import { deletePublishedProduct, readMyListings, readMyPurchases } from '../api/index'
+import { deleteMyPurchase, deletePublishedProduct, readMyListings, readMyPurchases } from '../api/index'
 import { publicImage } from '../assets/publicImage'
 import { useUserStore } from '../stores/user'
 
 const user = useUserStore()
 const route = useRoute()
 const isPurchases = computed(() => route.query.tab === 'purchases')
+const deleteLabel = computed(() => isPurchases.value ? '删除购买记录' : '删除商品')
 const rows = shallowRef([])
 const loading = ref(false)
 const failed = ref(false)
@@ -28,8 +29,10 @@ async function confirmDeletion() {
   if (!product || deleting.value) return
   deleting.value = true
   try {
-    await deletePublishedProduct(user.userInfo, product.id)
-    if (pendingDeletion.value === product) ElMessage.success('商品已删除')
+    const purchase = isPurchases.value
+    if (purchase) await deleteMyPurchase(user.userInfo, product.id)
+    else await deletePublishedProduct(user.userInfo, product.id)
+    if (pendingDeletion.value === product) ElMessage.success(purchase ? '购买记录已删除' : '商品已删除')
   } catch (error) {
     if (pendingDeletion.value === product) ElMessage.error(error.message || '删除失败，请重试')
     reload()
@@ -112,23 +115,26 @@ watch([() => user.userInfo, isPurchases, revision], async ([account, purchases],
               <span v-if="isPurchases"> × {{ row.quantity }}</span>
               <small v-if="isPurchases">小计 ¥{{ money.format(row.total) }}</small>
               <small v-else>{{ row.product.status }}</small>
-              <button v-if="!isPurchases && row.product.status === '在售'" type="button" class="remove-listing"
-                :aria-label="'删除商品：' + row.product.title" :disabled="deleting" @click="pendingDeletion = row.product">
-                删除商品
+              <button v-if="isPurchases || row.product.status === '在售'" type="button" class="remove-listing"
+                :aria-label="deleteLabel + '：' + row.product.title" :disabled="deleting" @click="pendingDeletion = row.product">
+                {{ deleteLabel }}
               </button>
             </div>
           </li>
         </ul>
         <div v-else class="state">
           <el-icon><component :is="isPurchases ? ShoppingBag : Box" /></el-icon>
-          <h2>{{ isPurchases ? '还没有买到商品' : '还没有发布商品' }}</h2>
+          <h2>{{ isPurchases ? '暂无购买记录' : '还没有发布商品' }}</h2>
           <router-link class="action" :to="isPurchases ? '/product-list' : '/publish'">{{ isPurchases ? '去逛集市' : '发布商品' }}</router-link>
         </div>
       </section>
-      <el-dialog :model-value="!!pendingDeletion" title="删除商品" width="min(420px, calc(100% - 32px))"
+      <el-dialog :model-value="!!pendingDeletion" :title="deleteLabel" width="min(420px, calc(100% - 32px))"
         :show-close="!deleting" :close-on-click-modal="!deleting" :close-on-press-escape="!deleting"
         @update:model-value="pendingDeletion = null">
-        <p v-if="pendingDeletion">确定删除「{{ pendingDeletion.title }}」吗？删除后将从集市和你的发布记录中移除。</p>
+        <template v-if="pendingDeletion">
+          <p v-if="isPurchases">确定从“我买到的”中删除「{{ pendingDeletion.title }}」的购买记录吗？商品仍为已售出。</p>
+          <p v-else>确定删除「{{ pendingDeletion.title }}」吗？删除后将从集市和你的发布记录中移除。</p>
+        </template>
         <template #footer>
           <el-button :disabled="deleting" @click="pendingDeletion = null">取消</el-button>
           <el-button type="danger" :loading="deleting" @click="confirmDeletion">确认删除</el-button>

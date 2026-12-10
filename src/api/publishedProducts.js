@@ -229,6 +229,23 @@ export async function readMyPurchases(user) {
   })
 }
 
+export async function deleteMyPurchase(user, productId) {
+  const owner = accountKey(requireMarketAccount(user, '删除购买记录'))
+  const changed = await transact(['purchases'], 'readwrite', async tx => {
+    const sales = tx.objectStore('purchases')
+    const receipt = await readRequest(sales.get(String(productId)))
+    requireMarketAccount(user, '删除购买记录')
+    if (!receipt?.buyerKey) return false
+    if (receipt.buyerKey !== owner) throw new Error('只能删除自己的购买记录')
+    // 从买家索引移除这条记录。商品主键和成交快照继续用于标记已售。
+    delete receipt.buyerKey
+    await readRequest(sales.put(receipt))
+    requireMarketAccount(user, '删除购买记录')
+    return true
+  })
+  if (changed) notifyChange()
+}
+
 export async function savePurchases(user, rows, builtInProducts) {
   const owner = accountKey(requireMarketAccount(user, '购买'))
   if (!rows.length) throw new Error('请选择要购买的商品')

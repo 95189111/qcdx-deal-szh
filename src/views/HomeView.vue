@@ -23,11 +23,11 @@ const paused = ref(true)
 let motionPreference
 
 const categories = [
-  { name: '数码产品', icon: Mouse, accent: '#8bc5ff' },
-  { name: '图书教材', icon: Reading, accent: '#f2cc88' },
-  { name: '交通工具', icon: Bicycle, accent: '#85dccd' },
-  { name: '生活用品', icon: House, accent: '#b9d995' },
-  { name: '服饰鞋包', icon: ShoppingBag, accent: '#d4acf5' },
+  { name: '数码产品', icon: Mouse, accent: '#54adff' },
+  { name: '图书教材', icon: Reading, accent: '#ffb261' },
+  { name: '交通工具', icon: Bicycle, accent: '#3fdcc6' },
+  { name: '生活用品', icon: House, accent: '#b0dc68' },
+  { name: '服饰鞋包', icon: ShoppingBag, accent: '#c896ff' },
 ]
 
 // 轮播接口中的活动标题可能相同，用实物图说明区分每一张。
@@ -175,8 +175,9 @@ onBeforeUnmount(() => {
           :style="{ '--category-accent': category.accent }"
           :to="{ path: '/product-list', query: { category: category.name } }"
         >
-          <span class="category-icon"><el-icon><component :is="category.icon" /></el-icon></span>
-          <span>{{ category.name }}</span><el-icon class="category-arrow"><ArrowRight /></el-icon>
+          <span class="category-icon" aria-hidden="true"><el-icon><component :is="category.icon" /></el-icon></span>
+          <span class="category-name">{{ category.name }}</span>
+          <el-icon class="category-arrow" aria-hidden="true"><ArrowRight /></el-icon>
         </router-link>
       </div>
     </section>
@@ -303,23 +304,67 @@ onBeforeUnmount(() => {
 .view-more:hover { text-decoration: underline; }
 .category-section { display: flex; align-items: center; gap: 24px; margin: 24px 0 28px; }
 .category-section h2 { white-space: nowrap; font-size: 17px; }
-.category-grid { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; }
-.category-item {
-  display: flex; align-items: center; gap: 9px;
-  padding: 11px 13px;
-  min-height: 49px;
-  border: 1px solid #536e8e;
-  border-radius: 9px;
-  background: linear-gradient(145deg, #476b90a3, #28415bcc 46%, #1b2f46db 75%);
-  box-shadow: inset 0 1px 0 #d3e7ff5c, inset 0 -2px 0 #0e213885, 0 3px 8px #08132466;
-  color: #e4eefb;
-  font-weight: 650;
-  backdrop-filter: blur(8px);
-  transition: border-color .2s, transform .2s, background-color .2s;
+.category-grid {
+  position: relative; isolation: isolate;
+  flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px;
 }
-.category-item:hover { transform: translateY(-2px); background-color: #3e6994; border-color: var(--category-accent); }
-.category-icon { display: grid; place-items: center; color: var(--category-accent); font-size: 20px; }
-.category-arrow { margin-left: auto; color: #8499b7; font-size: 12px; }
+.category-grid::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  inset: 24% 2% 12%; border-radius: 40%;
+  background: linear-gradient(105deg, #267de1, #b67331 31%, #139e8f 50%, #71973e 72%, #8a46b8);
+  filter: blur(14px); opacity: .46;
+}
+.category-item {
+  --rim: color-mix(in srgb, var(--category-accent) 58%, white);
+  --tint: color-mix(in srgb, var(--category-accent) 38%, transparent);
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center; gap: clamp(8px, 1vw, 13px);
+  padding: 14px clamp(10px, 1vw, 16px) 17px; min-height: 80px;
+  border: 1px solid var(--tint); border-top-color: var(--rim);
+  border-radius: 16px;
+  background-color: #162335;
+  background: radial-gradient(ellipse at 4% 0%, var(--tint), transparent 68%),
+    linear-gradient(158deg, #35455ac4, #172437d9 56%, #182535bd);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  backdrop-filter: blur(14px) saturate(145%);
+  box-shadow: inset 0 1px 1px #ffffff63, inset 1px 0 1px #ffffff2e,
+    inset 0 -4px 0 #0914218f, inset 0 -5px 1px var(--tint), 0 5px 9px #05101ccb;
+  color: #f4f8ff; font-weight: 650;
+  transition: transform .22s ease-out, border-color .22s ease-out;
+}
+/* 两道弧光模拟厚玻璃远端的折光，落在文字下方。 */
+.category-item::before, .category-item::after {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  right: -30%; bottom: -117%; width: 89%; height: 162%; border-radius: 50%;
+  transform: rotate(-29deg); transition: transform .35s ease-out;
+}
+.category-item::before {
+  border-top: 1px solid var(--tint);
+  background: linear-gradient(164deg, var(--tint), transparent 40%);
+  box-shadow: 0 -3px 10px var(--tint);
+}
+.category-item::after {
+  right: -36%; bottom: -130%; border-top: 2px solid var(--tint);
+}
+.category-icon {
+  flex: none; display: grid; place-items: center;
+  width: 43px; height: 43px; border-radius: 13px;
+  color: #fff; font-size: 25px;
+  border: 1px solid var(--rim);
+  background: radial-gradient(ellipse at 10% -15%, #ffffffe0, transparent 59%),
+    linear-gradient(145deg, var(--category-accent), color-mix(in srgb, var(--category-accent) 35%, #0d1b30) 65%, var(--category-accent) 135%);
+  box-shadow: inset 1px 1px 1px #ffffffe0, inset -1px -3px 2px #05122577,
+    0 3px 1px #0c1924, 0 6px 11px #07132088;
+}
+.category-icon .el-icon { filter: drop-shadow(0 1px 1px #102237a6); }
+.category-name { white-space: nowrap; letter-spacing: .02em; }
+.category-arrow { flex: none; margin-left: auto; color: var(--rim); font-size: 12px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .category-item:hover { transform: translateY(-3px); border-color: var(--rim); }
+  .category-item:hover::before, .category-item:hover::after { transform: translate(-6px, -3px) rotate(-33deg); }
+  .category-item:active { transform: translateY(1px); }
+}
+@media (max-width: 1100px) { .category-arrow { display: none; } }
 .products-grid, .info-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 18px; }
 .state { padding-block: 20px; color: #aabed7; }
 .info-section { margin-top: 35px; padding-top: 23px; border-top: 1px solid #324155; }
@@ -333,8 +378,10 @@ onBeforeUnmount(() => {
   .slide-picker { padding: 7px; }
   .category-section { display: block; }
   .category-section h2 { margin-bottom: 12px; }
-  .category-arrow { display: none; }
   .products-grid, .info-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 641px) and (max-width: 750px) {
+  .category-item { flex-direction: column; gap: 8px; }
 }
 @media(max-width: 640px) {
   .home-page { width: calc(100% - 28px); padding-top: 14px; }
@@ -350,9 +397,10 @@ onBeforeUnmount(() => {
   .slide-picker { flex-direction: row; gap: 6px; padding: 7px 12px; border-top: 1px solid #34445e; }
   .slide-picker button { width: 46px; height: 32px; }
   .category-section { margin: 18px 0 21px; }
-  .category-grid { gap: 4px; }
-  .category-item { justify-content: center; flex-direction: column; gap: 6px; min-height: 61px; padding: 6px 2px; font-size: 12px; }
-  .category-icon { font-size: 20px; }
+  .category-grid { gap: 6px; }
+  .category-item { justify-content: center; flex-direction: column; gap: 8px; min-height: 79px; padding: 8px 2px 11px; border-radius: 12px; font-size: 12px; }
+  .category-icon { width: 33px; height: 33px; border-radius: 10px; font-size: 21px; }
+  .category-name { letter-spacing: 0; }
   .products-grid { gap: 10px; }
   .section-header { margin-bottom: 12px; }
   .info-grid { gap: 18px 10px; }

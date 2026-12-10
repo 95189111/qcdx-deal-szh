@@ -271,7 +271,7 @@ const products = [
     location: "教学楼B区",
     publishTime: "2024-03-05 11:20",
     viewCount: 623,
-    status: "已售出",
+    status: "在售",
   },
   {
     id: 13,
