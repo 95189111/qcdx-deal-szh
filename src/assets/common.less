@@ -41,6 +41,23 @@ button, a { -webkit-tap-highlight-color: transparent; }
 :where(a, button, input, [tabindex]):focus-visible { outline: 3px solid #70e6ff; outline-offset: 3px; }
 ::selection { color: #061024; background: #77dfff; }
 .container { width: min(calc(100% - 48px), 1240px); margin-inline: auto; }
+.glass-link {
+  background: radial-gradient(ellipse at 100% 100%, rgb(var(--glass-edge) / .16), transparent 54%),
+    linear-gradient(115deg, rgb(var(--glass-start) / .72), rgb(var(--glass-end) / .54));
+  border: 1px solid rgb(var(--glass-edge) / .6);
+  border-top-color: rgb(var(--glass-edge) / .87);
+  box-shadow: inset 0 1px 0 #ffffff30, inset 0 -2px 2px #0a10272e, 0 3px 9px #070e1e38;
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+  transition: box-shadow .18s ease, border-color .18s ease;
+}
+@media (hover: hover) {
+  .glass-link:hover {
+    border-color: rgb(var(--glass-edge) / .95);
+    box-shadow: inset 0 1px 0 #ffffff48, inset 0 -2px 2px #0a10272e, 0 2px 12px rgb(var(--glass-edge) / .2);
+  }
+}
+.glass-link:focus-visible { outline: 2px solid rgb(var(--glass-edge)); outline-offset: 3px; }
 @media (max-width: 700px) { .container { width: calc(100% - 32px); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; animation-iteration-count: 1 !important; }

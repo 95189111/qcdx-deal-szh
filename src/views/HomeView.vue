@@ -111,7 +111,7 @@ onBeforeUnmount(() => {
           <p class="feature-label">{{ featureNote?.category || '集市推荐' }}</p>
           <h1>{{ featured.title }}</h1>
           <p v-if="featureNote" class="feature-description">{{ featureNote.detail }}</p>
-          <router-link class="browse-action" to="/product-list">
+          <router-link class="browse-action glass-link" to="/product-list">
             浏览全部商品 <el-icon><Right /></el-icon>
           </router-link>
         </div>
@@ -246,8 +246,16 @@ onBeforeUnmount(() => {
 .hero-copy h1 { font-size: clamp(24px, 3vw, 42px); line-height: 1.15; letter-spacing: -.04em; margin: 13px 0 12px; word-break: keep-all; overflow-wrap: anywhere; text-wrap: pretty; }
 .browse-action, .view-more { display: inline-flex; align-items: center; }
 .feature-description { margin: 0 0 20px; color: #c1ccdb; font-size: 15px; line-height: 1.7; max-width: 27em; }
-.browse-action { margin-top: auto; gap: 12px; min-height: 40px; padding: 8px 16px; border-radius: 7px; font-size: 14px; font-weight: 650; color: #fff; background: #2e65ba; }
-.browse-action:hover { background: #3976ce; }
+.browse-action {
+  --glass-start: 20 117 123; --glass-end: 44 73 137; --glass-edge: 139 238 222;
+  margin-top: auto; gap: 12px; min-height: 40px; padding: 8px 16px; border-radius: 9px;
+  font-size: 14px; font-weight: 650; color: #f5fffd;
+}
+.browse-action .el-icon { color: #c9fff3; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .browse-action .el-icon { transition: transform .18s ease; }
+  .browse-action:hover .el-icon { transform: translateX(2px); }
+}
 .gallery { min-width: 0; min-height: var(--gallery-height); position: relative; border-inline: 1px solid #34445e; background: #101c2c; }
 .gallery :deep(.el-carousel) { position: absolute; inset: 0; }
 /* Element Plus 管理计时和选中项，叠放图片实现交叉淡化。 */

@@ -52,7 +52,7 @@ watch(() => user.userInfo, info => {
         <button aria-label="搜索商品"><el-icon><Search /></el-icon></button>
         <input v-model="keyword" type="search" aria-label="商品关键词" placeholder="搜索商品" />
       </form>
-      <router-link class="publish" to="/publish"><el-icon><Plus /></el-icon>发布商品</router-link>
+      <router-link class="publish glass-link" to="/publish"><el-icon><Plus /></el-icon>发布商品</router-link>
       <div v-if="!user.isLoggedIn()" class="auth-links">
         <router-link to="/login">登录</router-link>
         <span aria-hidden="true">/</span>
@@ -122,8 +122,11 @@ a { color: inherit; text-decoration: none; }
 .search button, .profile { background: none; color: inherit; border: 0; cursor: pointer; }
 .search button { padding: 6px 0; display: flex; font-size: 17px; }
 .search input { width: clamp(120px, 16vw, 210px); height: 36px; border: 0; background: transparent; outline: none; font: inherit; color: inherit; }
-.publish { gap: 5px; white-space: nowrap; padding: 9px 15px; border-radius: 99px; color: white; background: #2862c7; border: 1px solid #537ec4; font-weight: 650; }
-.publish:hover { background: #3271df; }
+.publish {
+  --glass-start: 99 66 147; --glass-end: 143 66 106; --glass-edge: 255 194 218;
+  gap: 5px; white-space: nowrap; padding: 9px 15px; border-radius: 99px; color: #fff6fc; font-weight: 650;
+}
+.publish .el-icon { color: #ffdae4; }
 .auth-links { gap: 7px; }
 .auth-links span { color: #697e9f; }
 .profile {
