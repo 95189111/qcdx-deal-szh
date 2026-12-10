@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
+import 'element-plus/theme-chalk/dark/css-vars.css'
 import './assets/common.less'
 import App from './App.vue'
 import router from './router'
@@ -15,11 +16,17 @@ app.use(ElementPlus)
 async function bootstrap() {
   if (import.meta.env.PROD) {
     const { createProdMockServer } = await import('vite-plugin-mock/client')
-    const [{ default: productMock }, { default: userMock }] = await Promise.all([
+    const [{ default: productMock, productListMock }, { default: userMock }, { default: Mock }] = await Promise.all([
       import('./mock/product'),
       import('./mock/user'),
+      import('mockjs'),
     ])
-    await createProdMockServer([...productMock, ...userMock])
+    // 插件的查询串解析会把关键词里的 &、=、+ 当作分隔符，列表单独用标准 URL 解析。
+    await createProdMockServer([...productMock.filter(route => route !== productListMock), ...userMock])
+    Mock.mock(/^\/api\/products(?:\?.*)?$/, 'get', ({ url }) => {
+      const query = Object.fromEntries(new URL(url, window.location.origin).searchParams)
+      return productListMock.response({ query })
+    })
   }
 
   app.mount('#app')

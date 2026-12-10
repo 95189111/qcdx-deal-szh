@@ -1,3 +1,5 @@
+import { filterProducts, productCategories } from '../api/productCategories'
+
 // 商品Mock数据
 // 首页轮播图数据
 const banners = [
@@ -203,7 +205,7 @@ const products = [
     seller: {
       id: 109,
       nickname: "机械老学长",
-      avatar: "/images/avatar9.webp",
+      avatar: "/images/avatar.png",
       school: "汽车大学",
     },
     location: "一号宿舍楼",
@@ -223,7 +225,7 @@ const products = [
     seller: {
       id: 110,
       nickname: "数码小站",
-      avatar: "/images/avatar10.webp",
+      avatar: "/images/avatar.png",
       school: "汽车大学",
     },
     location: "食堂门口",
@@ -243,7 +245,7 @@ const products = [
     seller: {
       id: 111,
       nickname: "骑行少年",
-      avatar: "/images/avatar11.webp",
+      avatar: "/images/avatar.png",
       school: "汽车大学",
     },
     location: "体育馆旁",
@@ -263,7 +265,7 @@ const products = [
     seller: {
       id: 112,
       nickname: "过级达人",
-      avatar: "/images/avatar12.webp",
+      avatar: "/images/avatar.png",
       school: "汽车大学",
     },
     location: "教学楼B区",
@@ -283,7 +285,7 @@ const products = [
     seller: {
       id: 113,
       nickname: "码农阿泽",
-      avatar: "/images/avatar13.webp",
+      avatar: "/images/avatar.png",
       school: "汽车大学",
     },
     location: "三号宿舍楼",
@@ -303,7 +305,7 @@ const products = [
     seller: {
       id: 114,
       nickname: "宿舍小能手",
-      avatar: "/images/avatar14.webp",
+      avatar: "/images/avatar.png",
       school: "汽车大学",
     },
     location: "二号宿舍楼",
@@ -335,6 +337,16 @@ const product = {
   status: "在售",
 };
 
+export const productListMock = {
+  url: '/api/products',
+  method: 'get',
+  response: ({ query }) => ({
+    code: 200,
+    message: 'success',
+    data: filterProducts(products, query),
+  }),
+}
+
 export default [
   {
     url: '/api/product/banners',
@@ -348,6 +360,37 @@ export default [
     method: "get",
     response: () => {
       return { code: 200, message: "success", data: products.slice(0, 4) };
+    },
+  },
+  // 获取商品列表
+  productListMock,
+  // 发布商品
+  {
+    url: '/api/product/publish',
+    method: 'post',
+    response: ({ body }) => {
+      if (!body?.title?.trim() || !productCategories.includes(body.category) ||
+          !Number.isFinite(body.price) || body.price < 0) {
+        return { code: 400, message: '请检查商品标题、分类和价格' }
+      }
+      return { code: 200, message: 'success' }
+    },
+  },
+  // 静态部署和本地开发都使用相同的详情地址，保留首页 iPad 的详细介绍。
+  ...products.map(item => ({
+    url: `/api/product/${item.id}`,
+    method: 'get',
+    response: () => ({
+      code: 200,
+      message: 'success',
+      data: item.id === 1 ? { ...product, image: item.image } : { ...item, images: [item.image] },
+    }),
+  })),
+  {
+    url: '/api/product/:id',
+    method: 'get',
+    response: () => {
+      return { code: 404, message: '商品不存在', data: null }
     },
   },
 ]

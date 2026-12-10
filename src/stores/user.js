@@ -1,16 +1,22 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { onScopeDispose, ref } from 'vue'
 
 export const useUserStore = defineStore('user', () => {
-  const userInfo = ref(null)
-  try {
-    const saved = localStorage.getItem('userInfo')
-    if (saved) {
-      userInfo.value = JSON.parse(saved)
+  function readUserInfo() {
+    try {
+      return JSON.parse(localStorage.getItem('userInfo'))
+    } catch {
+      return null
     }
-  } catch {
-    // 本地记录无法读取时，按未登录处理
   }
+  const userInfo = ref(readUserInfo())
+  const syncSession = (event) => {
+    if (event.storageArea === localStorage && (event.key === 'userInfo' || event.key === null)) {
+      userInfo.value = readUserInfo()
+    }
+  }
+  window.addEventListener('storage', syncSession)
+  onScopeDispose(() => window.removeEventListener('storage', syncSession))
 
   const isLoggedIn = () => {
     return userInfo.value

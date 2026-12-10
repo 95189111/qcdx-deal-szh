@@ -1,60 +1,187 @@
 <template>
-  <div class="login-page">
-    <div class="login-container">
-      <div class="login-card">
-        <h2 class="login-title">注册账号</h2>
-        <el-form ref="formRef" :model="form" :rules="rules" class="login-form" @submit.prevent="handleRegister">
-          <el-form-item prop="username">
-            <el-input v-model.trim="form.username" size="large" placeholder="请输入用户名" autocomplete="username" />
+  <div class="register-page">
+    <div class="register-container">
+      <div class="register-card">
+        <h1 class="register-title">注册</h1>
+
+        <el-form
+          ref="formRef"
+          label-position="top"
+          :model="form"
+          :rules="rules"
+          status-icon
+          class="register-form"
+          @submit.prevent="handleRegister"
+        >
+          <el-form-item label="用户名" prop="username">
+            <el-input
+              v-model.trim="form.username"
+              autocomplete="username"
+              placeholder="请输入用户名"
+              size="large"
+              :prefix-icon="User"
+            />
           </el-form-item>
-          <el-form-item prop="password">
-            <el-input v-model="form.password" type="password" size="large" placeholder="请输入密码" autocomplete="new-password" show-password />
+
+          <el-form-item label="邮箱" prop="email">
+            <el-input
+              v-model="form.email"
+              autocomplete="email"
+              placeholder="请输入邮箱"
+              size="large"
+              :prefix-icon="Message"
+            />
           </el-form-item>
-          <el-form-item prop="confirmPassword">
-            <el-input v-model="form.confirmPassword" type="password" size="large" placeholder="请再次输入密码" autocomplete="new-password" show-password />
+
+          <el-form-item label="密码" prop="password">
+            <el-input
+              v-model="form.password"
+              autocomplete="new-password"
+              type="password"
+              placeholder="请输入密码"
+              size="large"
+              :prefix-icon="Lock"
+              show-password
+            />
           </el-form-item>
-          <el-button type="primary" native-type="submit" class="login-button" :loading="loading">注册</el-button>
+
+          <el-form-item label="确认密码" prop="confirmPassword">
+            <el-input
+              v-model="form.confirmPassword"
+              autocomplete="new-password"
+              type="password"
+              placeholder="请确认密码"
+              size="large"
+              :prefix-icon="Lock"
+              show-password
+            />
+          </el-form-item>
+
+          <el-form-item label="学校" prop="school">
+            <el-input
+              v-model="form.school"
+              autocomplete="organization"
+              placeholder="请输入学校名称"
+              size="large"
+              :prefix-icon="School"
+            />
+          </el-form-item>
+
+          <el-form-item label="学号" prop="studentId">
+            <el-input
+              v-model="form.studentId"
+              autocomplete="off"
+              placeholder="请输入学号"
+              size="large"
+              :prefix-icon="Postcard"
+            />
+          </el-form-item>
+
+          <el-form-item>
+            <el-checkbox v-model="agreeTerms">
+              我已阅读并同意
+              <a href="#" @click.prevent class="terms-link">《用户协议》</a>
+              和
+              <a href="#" @click.prevent class="terms-link">《隐私政策》</a>
+            </el-checkbox>
+          </el-form-item>
+
+          <el-form-item>
+            <el-button
+              type="primary"
+              size="large"
+              :loading="loading"
+              :disabled="!agreeTerms"
+              class="register-button"
+              native-type="submit"
+            >
+              注册
+            </el-button>
+          </el-form-item>
         </el-form>
-        <router-link to="/login">已有账号？去登录</router-link>
+
+        <div class="login-link">
+          已有账号？
+          <router-link to="/login">立即登录</router-link>
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref } from 'vue'
+import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { register } from '../api'
+import * as ElementIcons from '@element-plus/icons-vue'
+const User = ElementIcons.User
+const Lock = ElementIcons.Lock
+const Message = ElementIcons.Message
+const School = ElementIcons.School
+const Postcard = ElementIcons.Postcard
+import { register } from '../api/index'
 
 const router = useRouter()
+
 const formRef = ref(null)
 const loading = ref(false)
-const form = reactive({ username: '', password: '', confirmPassword: '' })
+const agreeTerms = ref(false)
+
+const form = reactive({
+  username: '',
+  email: '',
+  password: '',
+  confirmPassword: '',
+  school: '',
+  studentId: '',
+})
+
+const validateConfirmPassword = (rule, value, callback) => {
+  if (value !== form.password) {
+    callback(new Error('两次输入的密码不一致'))
+  } else {
+    callback()
+  }
+}
+
 const rules = {
-  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
-  password: [{ required: true, whitespace: true, message: '请输入密码', trigger: 'blur' }],
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 3, max: 20, message: '用户名长度为3-20个字符', trigger: 'blur' },
+  ],
+  email: [
+    { required: true, message: '请输入邮箱', trigger: 'blur' },
+    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' },
+  ],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, message: '密码长度至少为6位', trigger: 'blur' },
+  ],
   confirmPassword: [
-    { required: true, message: '请再次输入密码', trigger: 'blur' },
-    {
-      validator: (_rule, value, done) => {
-        done(value === form.password ? undefined : new Error('两次输入的密码不一致'))
-      },
-      trigger: 'blur'
-    }
-  ]
+    { required: true, message: '请确认密码', trigger: 'blur' },
+    { validator: validateConfirmPassword, trigger: 'blur' },
+  ],
+  school: [{ required: true, message: '请输入学校名称', trigger: 'blur' }],
+  studentId: [{ required: true, message: '请输入学号', trigger: 'blur' }],
 }
 
 const handleRegister = async () => {
   if (loading.value) return
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+
+  if (!agreeTerms.value) {
+    ElMessage.warning('请阅读并同意用户协议')
+    return
+  }
+
   loading.value = true
   try {
-    if (!await formRef.value.validate().catch(() => false)) return
-    await register({ username: form.username, password: form.password })
-    ElMessage.success('注册成功，请登录')
-    await router.push('/login')
+    const result = await register(form)
+    ElMessage.success(result.message)
+    router.push('/login')
   } catch {
-    // 接口错误由响应拦截器提示
+    // 接口错误由响应拦截器统一提示
   } finally {
     loading.value = false
   }
@@ -62,10 +189,3 @@ const handleRegister = async () => {
 </script>
 
 <style lang="less" scoped src="../assets/auth.less"></style>
-<style scoped>
-.login-card > a {
-  display: inline-block;
-  margin-top: 16px;
-  color: #409eff;
-}
-</style>

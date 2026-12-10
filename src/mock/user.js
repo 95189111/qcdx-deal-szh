@@ -1,7 +1,8 @@
 import { scrypt } from '@noble/hashes/scrypt.js'
 import { bytesToHex, randomBytes } from '@noble/hashes/utils.js'
+import { demoAccount } from '../api/demoAccount.js'
 
-const accounts = new Map()
+const accounts = new Map([[demoAccount.userInfo.username, demoAccount]])
 
 const hashPassword = (password, salt) =>
   bytesToHex(scrypt(password, salt, { N: 16384, r: 8, p: 1, dkLen: 64 }))
@@ -20,7 +21,8 @@ export default [
         return { code: 409, message: '用户名已存在', data: null }
       }
       const salt = bytesToHex(randomBytes(16))
-      const userInfo = { id: accounts.size + 2, username, nickname: username, avatar: '/images/avatar.png' }
+      const userInfo = { id: accounts.size + 2, username, nickname: username, avatar: '/images/avatar.png',
+        email: body.email, school: body.school, studentId: body.studentId }
       accounts.set(username, { userInfo, salt, hash: hashPassword(password, salt) })
       return { code: 200, message: '注册成功', data: null }
     }
@@ -45,7 +47,7 @@ export default [
             userInfo: {
               id: 1,
               username: 'admin',
-              nickname: '苏政涵',
+              nickname: '管理员',
               avatar: '/images/avatar5.webp',
               phone: '13800138000',
               email: 'admin@campus.com',

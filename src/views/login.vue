@@ -1,85 +1,119 @@
 <template>
-    <div class="login-page">
-        <div class="login-container">
-            <div class="login-card">
-                <el-form
-                  ref="formRef"
-                  :model="form"
-                  :rules="rules"
-                  class="login-form"
-                  @submit.prevent="handleLogin"
-                >
-                  <el-form-item prop="username">
-                    <el-input
-                      v-model="form.username"
-                      placeholder="请输入用户名"
-                      size="large"
-                    />
-                  </el-form-item>
+  <div class="login-page">
+    <div class="login-container">
+      <div class="login-card">
+        <h1 class="login-title">登录</h1>
 
-                  <el-form-item prop="password">
-                    <el-input
-                      v-model="form.password"
-                      type="password"
-                      placeholder="请输入密码"
-                      size="large"
-                      show-password
-                    />
-                  </el-form-item>
+        <el-form
+          ref="formRef"
+          label-position="top"
+          :model="form"
+          :rules="rules"
+          status-icon
+          class="login-form"
+          @submit.prevent="handleLogin"
+        >
+          <el-form-item label="用户名" prop="username">
+            <el-input
+              v-model.trim="form.username"
+              autocomplete="username"
+              placeholder="请输入用户名"
+              size="large"
+              :prefix-icon="User"
+            />
+          </el-form-item>
 
-                  <el-form-item>
-                    <el-button
-                      type="primary"
-                      size="large"
-                      :loading="loading"
-                      class="login-button"
-                      native-type="submit"
-                    >
-                        登录
-                    </el-button>
-                  </el-form-item>
-                </el-form>
+          <el-form-item label="密码" prop="password">
+            <el-input
+              v-model="form.password"
+              autocomplete="current-password"
+              type="password"
+              placeholder="请输入密码"
+              size="large"
+              :prefix-icon="Lock"
+              show-password
+            />
+          </el-form-item>
+
+          <el-form-item>
+            <div class="form-options">
+              <el-checkbox v-model="rememberPassword">记住密码</el-checkbox>
+              <a href="#" @click.prevent class="forgot-link">忘记密码？</a>
             </div>
+          </el-form-item>
+
+          <el-form-item>
+            <el-button
+              type="primary"
+              size="large"
+              :loading="loading"
+              class="login-button"
+              native-type="submit"
+            >
+              登录
+            </el-button>
+          </el-form-item>
+        </el-form>
+
+        <div class="register-link">
+          还没有账号？
+          <router-link to="/register">立即注册</router-link>
         </div>
+      </div>
     </div>
+  </div>
 </template>
 
 <script setup>
-  import { ref, reactive } from 'vue'
-  import { useRouter } from 'vue-router'
-  import { ElMessage } from 'element-plus'
-  import { useUserStore } from '@/stores/user'
-  import { login } from "../api"
+import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import * as ElementIcons from '@element-plus/icons-vue'
+import { useUserStore } from '@/stores/user'
+import { login } from '../api'
 
-  const router = useRouter()
-  const userStore = useUserStore()
+const User = ElementIcons.User
+const Lock = ElementIcons.Lock
 
-  const formRef = ref(null)
-  const loading = ref(false);
+const router = useRouter()
+const userStore = useUserStore()
 
-  const form = reactive({
-    username: '',
-    password: '',
-  });
+const formRef = ref(null)
+const loading = ref(false)
+const rememberPassword = ref(false)
 
-  const rules = {
-    username: [{ required: true, message: '请输入用户名', trigger: 'blur'}],
-    password: [{ required: true, message: '请输入密码', trigger: 'blur'}],
-  };
+const form = reactive({
+  username: '',
+  password: '',
+})
 
-  const handleLogin = async () => {
-    const valid = await formRef.value.validate().catch(() => false);
-    if(!valid) return;
+const rules = {
+  username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
+  password: [
+    { required: true, message: '请输入密码', trigger: 'blur' },
+    { min: 6, message: '密码长度至少为6位', trigger: 'blur' },
+  ],
+}
 
-    try{
-        const response = await login(form);
-        userStore.setUserInfo(response.data.userInfo);
-        router.push('/');
-        ElMessage.success('登录成功');
-    } finally {
-        loading.value = false;
-    };
+// 登录回调函数
+const handleLogin = async () => {
+  if (loading.value) return
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+
+  loading.value = true
+
+  try {
+    const response = await login(form)
+    userStore.setUserInfo(response.data.userInfo)
+    router.push('/')
+    ElMessage.success('登录成功')
+  } catch {
+    // 接口错误由响应拦截器统一提示
+  } finally {
+    loading.value = false
   }
+}
 </script>
 
 <style lang="less" scoped src="../assets/auth.less"></style>

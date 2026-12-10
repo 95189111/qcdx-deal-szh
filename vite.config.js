@@ -4,6 +4,9 @@ import vue from '@vitejs/plugin-vue'
 import { viteMockServe } from 'vite-plugin-mock'
 
 export default defineConfig({
+  optimizeDeps: {
+    include: ['@noble/hashes/scrypt.js', '@noble/hashes/utils.js'],
+  },
   plugins: [
     vue(),
     viteMockServe({

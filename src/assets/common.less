@@ -1,15 +1,47 @@
-*{
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+* { box-sizing: border-box; }
+html.dark {
+  --paper: #111a29;
+  --panel: #101f39;
+  --ink: #eaf4ff;
+  --accent: #8eb8ff;
+  --line: #284163;
+  --el-color-primary: #3884ff;
+  --el-color-primary-dark-2: #649cff;
+  --el-color-primary-light-3: #3676d1;
+  --el-color-primary-light-5: #27568f;
+  --el-color-primary-light-7: #1e3e68;
+  --el-color-primary-light-8: #192e52;
+  --el-color-primary-light-9: #142744;
+  --el-bg-color: #0c182c;
+  --el-bg-color-page: var(--paper);
+  --el-bg-color-overlay: #10213b;
+  --el-fill-color: #182b48;
+  --el-fill-color-light: #182a47;
+  --el-fill-color-lighter: #14233d;
+  --el-fill-color-blank: #0c192e;
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: #c6d6ef;
+  --el-text-color-secondary: #a6bada;
+  --el-text-color-placeholder: #91a4c1;
+  --el-border-color: var(--line);
+  --el-border-color-light: #213653;
+  --el-border-radius-base: 9px;
+  --el-font-family: "Inter", "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-family: var(--el-font-family);
+  color: var(--ink);
+  background: var(--paper);
+  color-scheme: dark;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
 }
-body{
-    color: #303133;
-    font-size: 14px;
-    background: #f5f7fA;
-}
-.container{ 
-    width: 1200px;
-    margin: 0 auto;
-    padding: 0 20px;
+body { margin: 0; min-width: 320px; font-size: 14px; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul { margin: 0; }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+:where(a, button, input, [tabindex]):focus-visible { outline: 3px solid #70e6ff; outline-offset: 3px; }
+::selection { color: #061024; background: #77dfff; }
+.container { width: min(calc(100% - 48px), 1240px); margin-inline: auto; }
+@media (max-width: 700px) { .container { width: calc(100% - 32px); } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
