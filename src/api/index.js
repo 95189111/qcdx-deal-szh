@@ -57,7 +57,10 @@ export const getBanners = () => {
 
 export const getLatestProducts = async () => {
   const [result, published] = await Promise.all([service.get('/product/latest'), readPublishedProducts(4)])
-  return { ...result, data: await withSaleStatus([...published, ...result.data].slice(0, 4)) }
+  const featured = result.data.filter(item => item.featuredOnHome)
+  const remaining = result.data.filter(item => !item.featuredOnHome)
+  const latest = [...published.slice(0, 4 - featured.length), ...featured, ...remaining].slice(0, 4)
+  return { ...result, data: await withSaleStatus(latest) }
 }
 
 // 获取商品详情

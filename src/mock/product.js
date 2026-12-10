@@ -33,6 +33,27 @@ const banners = [
 // 商品列表数据
 const products = [
   {
+    id: 15,
+    title: "汽车大学梁思颖",
+    price: 500,
+    originalPrice: 1000,
+    description: "校园人物照片，可点击大图查看完整画面。",
+    category: "生活用品",
+    condition: "电子照片",
+    image: "/images/liang-siying.jpg",
+    featuredOnHome: true,
+    seller: {
+      id: 115,
+      nickname: "校园影集",
+      avatar: "/images/avatar.png",
+      school: "汽车大学",
+    },
+    location: "线上",
+    publishTime: "2026-12-10",
+    viewCount: 0,
+    status: "在售",
+  },
+  {
     id: 1,
     title: "九成新 iPad Air 4 64G",
     price: 2800,
