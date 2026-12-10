@@ -7,17 +7,14 @@
       <div class="product-detail-card" v-if="product">
         <div class="image-section">
           <div class="inspection-stage" :class="{ magnified }" @pointermove="moveFocus">
-            <el-image
-              ref="gallery"
-              :src="publicImage(product.images[selected])"
-              :alt="product.title"
-              :initial-index="selected"
-              :zoom-rate="1.2"
-              :preview-src-list="product.images.map(publicImage)"
-              preview-teleported
-              fit="contain"
-              class="main-image"
-            />
+            <button type="button" class="image-trigger" aria-label="查看商品大图" aria-haspopup="dialog" @click="openPreview">
+              <el-image
+                :src="publicImage(product.images[selected])"
+                :alt="product.title"
+                fit="contain"
+                class="main-image"
+              />
+            </button>
             <SoldStamp v-if="product.status === '已售出'" />
           </div>
           <div class="gallery-tools">
@@ -25,10 +22,30 @@
               <el-icon><Picture /></el-icon>{{ selected + 1 }} / {{ product.images.length }}
             </span>
             <button type="button" class="zoom-toggle" :aria-pressed="magnified" @click="magnified = !magnified">
-              <el-icon><ZoomIn /></el-icon>2× 放大
+              <el-icon><component :is="magnified ? ZoomOut : ZoomIn" /></el-icon>
+              {{ magnified ? '缩小图片' : '2× 放大' }}
             </button>
-            <button type="button" @click="gallery?.showPreview()"><el-icon><FullScreen /></el-icon>查看大图</button>
+            <button type="button" aria-haspopup="dialog" :aria-expanded="previewOpen" @click="previewOpen ? closePreview() : openPreview($event)">
+              <el-icon><component :is="previewOpen ? Close : FullScreen" /></el-icon>
+              {{ previewOpen ? '收起大图' : '查看大图' }}
+            </button>
           </div>
+          <el-image-viewer
+            v-if="previewOpen"
+            teleported
+            :url-list="product.images.map(publicImage)"
+            :initial-index="selected"
+            :zoom-rate="1.2"
+            @switch="selected = $event"
+            @close="closePreview"
+          >
+            <template #progress="{ activeIndex, total }">
+              <button type="button" class="preview-return" @click="closePreview">
+                <el-icon><Close /></el-icon>收起大图
+                <span v-if="total > 1">{{ activeIndex + 1 }} / {{ total }}</span>
+              </button>
+            </template>
+          </el-image-viewer>
           <div v-if="product.images.length > 1" class="thumbs">
             <button v-for="(image, index) in product.images" :key="index" type="button"
               :aria-pressed="selected === index" :aria-label="'查看第' + (index + 1) + '张图片'" @click="selected = index">
@@ -100,7 +117,7 @@
                 <p class="seller-name">{{ product.seller.nickname }}</p>
                 <p class="seller-school">{{ product.seller.school }}</p>
               </div>
-              <el-button type="primary" plain :icon="ChatSquare" @click="ElMessage.info('卖家未留联系方式')">
+              <el-button type="primary" plain :icon="ChatSquare" @click="chatOpen = true">
                 联系卖家
               </el-button>
             </div>
@@ -120,6 +137,8 @@
           </div>
         </el-card>
       </div>
+      <ProductComments v-if="product" :key="product.id" :product="product" />
+      <ProductChat v-if="product" v-model="chatOpen" :product="product" />
       <el-empty v-if="!loading && !product" :description="unavailable ? '商品已下架' : '暂无商品详情'">
         <router-link to="/product-list">返回商品集市</router-link>
       </el-empty>
@@ -128,14 +147,15 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
-import { ChatSquare, FullScreen, Picture, ShoppingCart, Star, StarFilled, ZoomIn } from '@element-plus/icons-vue'
+import { ChatSquare, Close, FullScreen, Picture, ShoppingCart, Star, StarFilled, ZoomIn, ZoomOut } from '@element-plus/icons-vue'
 import { publicImage } from '../assets/publicImage'
 import { getDetail } from '../api/index'
 import { useCollectionStore } from '../stores/collection'
 import SoldStamp from '../components/SoldStamp.vue'
+import ProductComments from '../components/ProductComments.vue'
+import ProductChat from '../components/ProductChat.vue'
 
 const route = useRoute()
 // 获取商品详情数据
@@ -147,10 +167,23 @@ const refreshProduct = () => { revision.value++ }
 onMounted(() => window.addEventListener('qcdx:market-change', refreshProduct))
 onUnmounted(() => window.removeEventListener('qcdx:market-change', refreshProduct))
 const selected = ref(0)
-const gallery = ref(null)
 const magnified = ref(false)
+const previewOpen = ref(false)
+const chatOpen = ref(false)
+let previewTrigger
 const collection = useCollectionStore()
 const isFavorited = computed(() => collection.isFavorite(product.value?.id))
+
+function openPreview(event) {
+  previewTrigger = event.currentTarget
+  previewOpen.value = true
+}
+
+async function closePreview() {
+  previewOpen.value = false
+  await nextTick()
+  previewTrigger?.focus({ preventScroll: true })
+}
 
 function moveFocus(event) {
   if (!magnified.value || event.pointerType !== 'mouse') return
@@ -169,6 +202,8 @@ watch([() => route.params.id, revision], async ([id], [previousId], onCleanup) =
     product.value = null
     selected.value = 0
     magnified.value = false
+    previewOpen.value = false
+    chatOpen.value = false
     unavailable.value = false
     loading.value = true
   }
@@ -204,6 +239,10 @@ watch([() => route.params.id, revision], async ([id], [previousId], onCleanup) =
   background: #122033;
 }
 .image-section { min-width: 0; }
+.image-trigger {
+  display: block; width: 100%; border: 0; padding: 0; background: transparent; cursor: zoom-in;
+  &:focus-visible { outline-offset: -3px; }
+}
 .inspection-stage {
   position: relative;
   border: 1px solid #426794;
@@ -231,7 +270,12 @@ watch([() => route.params.id, revision], async ([id], [previousId], onCleanup) =
     &:hover, &[aria-pressed='true'] { background: #19436e; border-color: #61cfff; }
   }
 }
-@media (hover: none), (pointer: coarse) { .gallery-tools .zoom-toggle { display: none; } }
+.preview-return {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+  color: #f1f7ff; background: #132942; border: 1px solid #7498bd; border-radius: 20px;
+  cursor: pointer; white-space: nowrap;
+  span { padding-left: 8px; border-left: 1px solid #6884a3; font-variant-numeric: tabular-nums; }
+}
 .thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 .thumbs button {
   padding: 2px; border: 1px solid #405b80; border-radius: 8px; background: #0c192a; cursor: pointer;

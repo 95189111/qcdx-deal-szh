@@ -2,7 +2,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowRight, Delete, Minus, Plus, ShoppingCart, Star } from '@element-plus/icons-vue'
+import { ArrowRight, CircleCheckFilled, Delete, Minus, Plus, ShoppingCart, Star } from '@element-plus/icons-vue'
+import qrcode from 'qrcode-generator'
 import { publicImage } from '../assets/publicImage'
 import { useCollectionStore } from '../stores/collection'
 import { useUserStore } from '../stores/user'
@@ -56,44 +57,73 @@ const confirmation = shallowRef(null)
 const showConfirmation = ref(false)
 const buying = ref(false)
 const purchased = ref(false)
+const secondsLeft = ref(5)
+let paymentTimer
+
+function closeCheckout() {
+  window.clearTimeout(paymentTimer)
+  confirmation.value = null
+  showConfirmation.value = false
+}
+onUnmounted(closeCheckout)
+
 watch([() => user.userInfo?.username, () => user.userInfo?.id, isCart], () => {
   if (!user.userInfo && showConfirmation.value && isCart.value) {
     router.replace({ name: 'login', query: { redirect: '/cart' } })
   }
-  confirmation.value = null
-  showConfirmation.value = false
+  closeCheckout()
   purchased.value = false
 }, { flush: 'sync' })
 watch(catalog, current => {
-  if (!showConfirmation.value || buying.value) return
+  if (!showConfirmation.value || buying.value || purchased.value) return
   const unavailable = confirmation.value?.rows.some(row =>
     !purchasable({ product: current.get(String(row.product.id)) }))
   if (unavailable) {
-    showConfirmation.value = false
-    confirmation.value = null
+    closeCheckout()
     ElMessage.warning('所选商品已下架或售出，请重新选择')
   }
 })
 
 function openCheckout() {
-  if (!selected.value.length || buying.value) return
+  if (!selected.value.length || buying.value || showConfirmation.value) return
   if (!user.userInfo) {
     router.push({ path: '/login', query: { redirect: '/cart' } })
     return
   }
   purchased.value = false
+  secondsLeft.value = 5
+  const code = qrcode(0, 'M')
+  const reference = crypto.getRandomValues(new Uint32Array(1))[0].toString(16)
+  code.addData('QCDX DEMO PAYMENT | CNY ' + total.value.toFixed(2) + ' | ' + reference + ' | NO REAL CHARGE')
+  code.make()
   confirmation.value = {
     buyer: { ...user.userInfo },
     rows: selected.value.map(row => ({ product: row.product, quantity: row.quantity, cartToken: row.addedAt })),
     count: selectedCount.value,
     total: total.value,
+    qr: code.createDataURL(6, 24),
   }
   showConfirmation.value = true
 }
 
-async function confirmPurchase() {
+// 从二维码可见时开始计时，取消或离开购物车会清除定时器。
+function startPaymentTimer() {
   const order = confirmation.value
-  if (!order || !showConfirmation.value || buying.value) return
+  if (!order || buying.value || purchased.value) return
+  window.clearTimeout(paymentTimer)
+  const deadline = Date.now() + 5000
+  function tick() {
+    if (confirmation.value !== order) return
+    const remaining = Math.max(0, deadline - Date.now())
+    secondsLeft.value = Math.ceil(remaining / 1000)
+    if (remaining > 0) paymentTimer = window.setTimeout(tick, Math.min(remaining, 1000))
+    else confirmPurchase(order)
+  }
+  tick()
+}
+
+async function confirmPurchase(order) {
+  if (confirmation.value !== order || buying.value || purchased.value) return
   buying.value = true
   try {
     if (!collection.checkoutStillValid(order.buyer, order.rows)) {
@@ -103,11 +133,12 @@ async function confirmPurchase() {
     collection.removePurchased(order.buyer, order.rows)
     if (confirmation.value === order) purchased.value = true
   } catch (error) {
-    if (confirmation.value === order) ElMessage.error(error.message || '购买失败，请重试')
+    if (confirmation.value === order) {
+      closeCheckout()
+      ElMessage.error(error.message || '付款失败，请重新结算')
+    }
   } finally {
     buying.value = false
-    showConfirmation.value = false
-    confirmation.value = null
     refreshCatalog()
   }
 }
@@ -132,7 +163,7 @@ async function remove(item) {
       <router-link to="/cart">购物车 <b>{{ collection.cartCount }}</b></router-link>
       <router-link to="/favorites">收藏 <b>{{ collection.favorites.length }}</b></router-link>
     </nav>
-    <p v-if="isCart && purchased" role="status" class="purchase-success">
+    <p v-if="isCart && purchased && !showConfirmation" role="status" class="purchase-success">
       购买成功 <router-link :to="{ path: '/user', query: { tab: 'purchases' } }">查看购买记录 <el-icon><ArrowRight /></el-icon></router-link>
     </p>
     <div v-if="loading" class="sheet empty" role="status">正在读取商品…</div>
@@ -175,7 +206,7 @@ async function remove(item) {
         <router-link to="/product-list">继续逛集市 <el-icon><ArrowRight /></el-icon></router-link>
         <div v-if="isCart" class="checkout">
           <span aria-live="polite">已选 {{ selectedCount }} 件，合计 <strong>¥{{ money(total) }}</strong></span>
-          <el-button type="primary" :disabled="!selectedCount || buying" @click="openCheckout">{{ user.userInfo ? '购买所选商品' : '登录后购买' }}</el-button>
+          <el-button type="primary" :disabled="!selectedCount || buying" @click="openCheckout">{{ user.userInfo ? '去模拟结算' : '登录后购买' }}</el-button>
         </div>
       </div>
     </div>
@@ -185,18 +216,35 @@ async function remove(item) {
       <router-link to="/product-list">去逛集市 <el-icon><ArrowRight /></el-icon></router-link>
     </div>
     <span role="status" class="sr-only">{{ announcement }}</span>
-    <el-dialog v-model="showConfirmation" title="确认购买" width="min(440px, calc(100% - 32px))"
-      :close-on-click-modal="!buying" :close-on-press-escape="!buying" :show-close="!buying">
-      <template v-if="confirmation">
-        <p>本次为本地模拟交易。确认后，商品将标记为已售出，购买记录保存在当前浏览器中，不会产生实际扣款。</p>
-        <ul class="order-lines">
-          <li v-for="row in confirmation.rows" :key="row.product.id"><span>{{ row.product.title }}</span> × {{ row.quantity }}</li>
-        </ul>
-        <p>共 {{ confirmation.count }} 件，合计 <strong>¥{{ money(confirmation.total) }}</strong></p>
-      </template>
+    <el-dialog :model-value="showConfirmation" title="模拟收银台" width="min(415px, calc(100% - 28px))"
+      align-center :before-close="closeCheckout" :close-on-click-modal="!buying"
+      :close-on-press-escape="!buying" :show-close="!buying" @opened="startPaymentTimer">
+      <div v-if="confirmation" class="payment-sheet">
+        <template v-if="purchased">
+          <el-icon class="paid-icon" aria-hidden="true"><CircleCheckFilled /></el-icon>
+          <h2 role="status">付款成功</h2>
+          <p class="payment-amount">¥{{ money(confirmation.total) }}</p>
+          <p>已购 {{ confirmation.count }} 件商品，记录已保存到「我买到的」。</p>
+        </template>
+        <template v-else>
+          <p>应付金额 · 共 {{ confirmation.count }} 件</p>
+          <p class="payment-amount">¥{{ money(confirmation.total) }}</p>
+          <img class="payment-qr" :src="confirmation.qr" alt="模拟付款二维码" />
+          <h2>{{ buying ? '正在确认订单…' : secondsLeft + ' 秒后自动完成付款' }}</h2>
+          <p>演示二维码，无需转账或输入支付密码。</p>
+          <details class="order-details">
+            <summary>订单明细</summary>
+            <ul class="order-lines">
+              <li v-for="row in confirmation.rows" :key="row.product.id">
+                <span>{{ row.product.title }}</span> × {{ row.quantity }}
+              </li>
+            </ul>
+          </details>
+        </template>
+      </div>
       <template #footer>
-        <el-button :disabled="buying" @click="showConfirmation = false">取消</el-button>
-        <el-button type="primary" :loading="buying" @click="confirmPurchase">确认购买</el-button>
+        <el-button v-if="purchased" type="primary" @click="router.push({ path: '/user', query: { tab: 'purchases' } })">查看购买记录</el-button>
+        <el-button :disabled="buying" @click="closeCheckout">{{ purchased ? '完成' : '取消付款' }}</el-button>
       </template>
     </el-dialog>
   </section>
@@ -234,7 +282,15 @@ button:disabled { opacity: .38; cursor: default; }
 .checkout, .purchase-success { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .purchase-success { margin-top: 18px; padding: 13px 16px; background: #192d45; border-radius: 8px; }
 .purchase-success a { display: inline-flex; align-items: center; gap: 4px; }
-.order-lines { list-style: none; padding: 10px 0; }
+.payment-sheet { text-align: center; padding: 10px 8px 3px; }
+.payment-sheet p { color: #bdcce0; line-height: 1.6; }
+.payment-sheet h2 { color: #ecf5ff; font-size: 19px; margin-bottom: 5px; }
+.payment-sheet .payment-amount { color: #e4fbf7; font: 650 35px/1.3 var(--font-price); margin: 3px 0 10px; overflow-wrap: anywhere; }
+.payment-qr { width: min(192px, 72%); height: auto; border-radius: 10px; image-rendering: pixelated; display: block; margin: 10px auto 16px; }
+.paid-icon { color: #84e1bf; font-size: 54px; margin-bottom: 12px; }
+.order-details { margin-top: 16px; padding-top: 10px; border-top: 1px solid #314157; text-align: left; }
+.order-details summary { color: #bccee4; cursor: pointer; }
+.order-lines { list-style: none; padding: 8px 0 0; max-height: 92px; overflow-y: auto; }
 .order-lines li { display: flex; justify-content: space-between; gap: 8px; padding-block: 4px; }
 .order-lines li span { overflow-wrap: anywhere; }
 .summary strong { font-size: 23px; margin-left: 6px; }
