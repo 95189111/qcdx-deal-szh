@@ -37,7 +37,7 @@ const products = [
     title: "汽车大学梁思颖",
     price: 500,
     originalPrice: 1000,
-    description: "校园人物照片，可点击大图查看完整画面。",
+    description: "该产品任劳任怨，富有学识，勤勤恳恳工作，十分智能，两公里能耗两个馒头",
     category: "交通工具",
     condition: "九成新",
     image: "/images/liang-siying.jpg",
