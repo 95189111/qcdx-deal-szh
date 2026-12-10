@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Box, ShoppingBag } from '@element-plus/icons-vue'
 import SoldStamp from '../components/SoldStamp.vue'
-import { deleteMyPurchase, deletePublishedProduct, readMyListings, readMyPurchases } from '../api/index'
+import { deleteMyPurchase, deletePublishedProduct, readMyListings, readMyPurchases, returnPurchase, returnReasons } from '../api/index'
 import { publicImage } from '../assets/publicImage'
 import { useUserStore } from '../stores/user'
 
@@ -17,28 +17,58 @@ const loading = ref(false)
 const failed = ref(false)
 const pendingDeletion = shallowRef(null)
 const deleting = ref(false)
+const pendingReturn = shallowRef(null)
+const reason = ref('')
+const note = ref('')
+const returning = ref(false)
 const revision = ref(0)
 const reload = () => { revision.value++ }
 onMounted(() => window.addEventListener('qcdx:market-change', reload))
 onUnmounted(() => window.removeEventListener('qcdx:market-change', reload))
 
-watch([() => user.userInfo, isPurchases], () => { pendingDeletion.value = null }, { flush: 'sync' })
+watch([() => user.userInfo, isPurchases], () => {
+  pendingDeletion.value = null
+  pendingReturn.value = null
+}, { flush: 'sync' })
 
 async function confirmDeletion() {
-  const product = pendingDeletion.value
-  if (!product || deleting.value) return
+  const row = pendingDeletion.value
+  if (!row || deleting.value) return
   deleting.value = true
   try {
     const purchase = isPurchases.value
-    if (purchase) await deleteMyPurchase(user.userInfo, product.id)
-    else await deletePublishedProduct(user.userInfo, product.id)
-    if (pendingDeletion.value === product) ElMessage.success(purchase ? '购买记录已删除' : '商品已删除')
+    if (purchase) await deleteMyPurchase(user.userInfo, row.product.id, row.orderId)
+    else await deletePublishedProduct(user.userInfo, row.product.id)
+    if (pendingDeletion.value === row) ElMessage.success(purchase ? '购买记录已删除' : '商品已删除')
   } catch (error) {
-    if (pendingDeletion.value === product) ElMessage.error(error.message || '删除失败，请重试')
+    if (pendingDeletion.value === row) ElMessage.error(error.message || '删除失败，请重试')
     reload()
   } finally {
     pendingDeletion.value = null
     deleting.value = false
+  }
+}
+
+function openReturn(row) {
+  reason.value = ''
+  note.value = ''
+  pendingReturn.value = row
+}
+
+async function submitReturn() {
+  const row = pendingReturn.value
+  if (!row || returning.value) return
+  returning.value = true
+  try {
+    const changed = await returnPurchase(user.userInfo, row.orderId, row.product.id, reason.value, note.value)
+    if (pendingReturn.value === row) {
+      pendingReturn.value = null
+      ElMessage.success(changed ? '退货审核通过，商品已重新上架' : '这笔退货已处理')
+    }
+  } catch (error) {
+    if (pendingReturn.value === row) ElMessage.error(error.message || '退货申请未完成，请重试')
+  } finally {
+    returning.value = false
   }
 }
 
@@ -61,6 +91,8 @@ watch([() => user.userInfo, isPurchases, revision], async ([account, purchases],
     rows.value = purchases
       ? records.map(line => ({
         key: line.orderId + ':' + line.productId,
+        orderId: line.orderId,
+        returnInfo: line.returnInfo,
         product: line.product,
         price: line.unitPrice,
         quantity: line.quantity,
@@ -108,6 +140,9 @@ watch([() => user.userInfo, isPurchases, revision], async ([account, purchases],
               <span class="product-copy">
                 <strong>{{ row.product.title }}</strong>
                 <small>{{ isPurchases ? '成交时间' : '发布时间' }} · {{ row.time }}</small>
+                <small v-if="row.returnInfo" class="return-result">
+                  已退货 · {{ row.returnInfo.reason }} · 模拟退款 ¥{{ money.format(row.total) }}
+                </small>
               </span>
             </router-link>
             <div class="amount">
@@ -115,10 +150,14 @@ watch([() => user.userInfo, isPurchases, revision], async ([account, purchases],
               <span v-if="isPurchases"> × {{ row.quantity }}</span>
               <small v-if="isPurchases">小计 ¥{{ money.format(row.total) }}</small>
               <small v-else>{{ row.product.status }}</small>
-              <button v-if="isPurchases || row.product.status === '在售'" type="button" class="remove-listing"
-                :aria-label="deleteLabel + '：' + row.product.title" :disabled="deleting" @click="pendingDeletion = row.product">
-                {{ deleteLabel }}
-              </button>
+              <div class="record-actions">
+                <button v-if="isPurchases && !row.returnInfo" type="button" class="return-action" @click="openReturn(row)">申请退货</button>
+                <router-link class="support-action" :to="{ name: 'platform-support', query: { product: row.product.id, order: row.orderId } }">平台客服</router-link>
+                <button v-if="isPurchases || row.product.status === '在售'" type="button" class="remove-listing"
+                  :aria-label="deleteLabel + '：' + row.product.title" :disabled="deleting" @click="pendingDeletion = row">
+                  {{ deleteLabel }}
+                </button>
+              </div>
             </div>
           </li>
         </ul>
@@ -132,12 +171,32 @@ watch([() => user.userInfo, isPurchases, revision], async ([account, purchases],
         :show-close="!deleting" :close-on-click-modal="!deleting" :close-on-press-escape="!deleting"
         @update:model-value="pendingDeletion = null">
         <template v-if="pendingDeletion">
-          <p v-if="isPurchases">确定从“我买到的”中删除「{{ pendingDeletion.title }}」的购买记录吗？商品仍为已售出。</p>
-          <p v-else>确定删除「{{ pendingDeletion.title }}」吗？删除后将从集市和你的发布记录中移除。</p>
+          <p v-if="isPurchases">确定从“我买到的”中删除「{{ pendingDeletion.product.title }}」的记录吗？{{ pendingDeletion.returnInfo ? '' : '删除后，这笔订单将无法在个人中心申请退货。' }}</p>
+          <p v-else>确定删除「{{ pendingDeletion.product.title }}」吗？删除后将从集市和你的发布记录中移除。</p>
         </template>
         <template #footer>
           <el-button :disabled="deleting" @click="pendingDeletion = null">取消</el-button>
           <el-button type="danger" :loading="deleting" @click="confirmDeletion">确认删除</el-button>
+        </template>
+      </el-dialog>
+      <el-dialog :model-value="!!pendingReturn" title="申请退货" width="min(440px, calc(100% - 28px))"
+        :show-close="!returning" :close-on-click-modal="!returning" :close-on-press-escape="!returning"
+        @update:model-value="pendingReturn = null">
+        <form v-if="pendingReturn" id="return-request" class="return-form" @submit.prevent="submitReturn">
+          <strong>{{ pendingReturn.product.title }} × {{ pendingReturn.quantity }}</strong>
+          <p>本次模拟退款 <b>¥{{ money.format(pendingReturn.total) }}</b>。本地审核通过后，商品会重新上架。</p>
+          <label for="return-reason">退货原因</label>
+          <select id="return-reason" v-model="reason" required>
+            <option disabled value="">请选择原因</option>
+            <option v-for="item in returnReasons" :key="item" :value="item">{{ item }}</option>
+          </select>
+          <label for="return-note">补充说明{{ reason === '其他原因' ? '（必填）' : '（选填）' }}</label>
+          <textarea id="return-note" v-model="note" maxlength="300" rows="3" :required="reason === '其他原因'" />
+        </form>
+        <template #footer>
+          <el-button :disabled="returning" @click="pendingReturn = null">取消</el-button>
+          <el-button type="primary" native-type="submit" form="return-request" :loading="returning"
+            :disabled="!reason || (reason === '其他原因' && !note.trim())">提交模拟审核</el-button>
         </template>
       </el-dialog>
     </template>
@@ -175,7 +234,16 @@ a { color: inherit; text-decoration: none; }
 .amount { flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .amount > strong { color: var(--price-ink); font-family: var(--font-price); font-size: 18px; }
 .amount span { color: #b7c5d8; }
-.remove-listing { display: block; margin: 6px 0 0 auto; padding: 4px 8px; border: 1px solid #784652; border-radius: 5px; background: transparent; color: #ffb5bf; font: inherit; font-size: 13px; cursor: pointer; }
+.record-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 7px; margin-top: 8px; }
+.record-actions button, .support-action { padding: 4px 8px; border: 1px solid #496784; border-radius: 5px; background: transparent; color: #c9ddf7; font: inherit; font-size: 13px; cursor: pointer; }
+.record-actions .return-action { color: #a6eddf; border-color: #406b6c; }
+.record-actions .remove-listing { color: #ffb5bf; border-color: #784652; }
+.product .return-result { color: #a6eddf; }
+.return-form { display: grid; gap: 9px; }
+.return-form strong { overflow-wrap: anywhere; }
+.return-form p { color: #b6c8de; line-height: 1.6; margin-bottom: 5px; }
+.return-form b { color: #b2efdf; white-space: nowrap; }
+.return-form select, .return-form textarea { width: 100%; border: 1px solid #49637e; border-radius: 7px; background: #101d2e; color: #edf5ff; padding: 9px; font: inherit; }
 .remove-listing:hover, .remove-listing:focus-visible { background: #482b36; }
 .state { margin-top: 16px; padding: 46px 16px; border-radius: 12px; background: #101d30; text-align: center; }
 .state .el-icon { font-size: 34px; color: #8caedc; }

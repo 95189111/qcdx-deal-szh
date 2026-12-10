@@ -21,7 +21,7 @@ function notifyChange() {
 
 function openMarket() {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open('qcdx-deal-szh-published', 2)
+    const open = indexedDB.open('qcdx-deal-szh-published', 3)
     open.onupgradeneeded = ({ oldVersion }) => {
       if (oldVersion < 1) {
         open.result.createObjectStore('products', { keyPath: 'key', autoIncrement: true })
@@ -30,9 +30,17 @@ function openMarket() {
         const purchases = open.result.createObjectStore('purchases', { keyPath: 'productId' })
         purchases.createIndex('buyer', 'buyerKey')
       }
+      if (oldVersion < 3) {
+        const returned = open.result.createObjectStore('returnedPurchases', { keyPath: ['orderId', 'productId'] })
+        returned.createIndex('buyer', 'buyerKey')
+      }
     }
     open.onerror = () => reject(open.error)
-    open.onsuccess = () => resolve(open.result)
+    open.onsuccess = () => {
+      const db = open.result
+      db.onversionchange = () => db.close()
+      resolve(db)
+    }
   })
 }
 
@@ -219,23 +227,34 @@ export async function withSaleStatus(products) {
 export async function readMyPurchases(user) {
   const owner = accountKey(user)
   if (!owner) return []
-  const receipts = await transact(['purchases'], 'readonly', tx =>
-    readRequest(tx.objectStore('purchases').index('buyer').getAll(owner))
+  const [active, returned] = await transact(['purchases', 'returnedPurchases'], 'readonly', tx =>
+    Promise.all(['purchases', 'returnedPurchases'].map(store =>
+      readRequest(tx.objectStore(store).index('buyer').getAll(owner))
+    ))
   )
-  return receipts.sort((a, b) => b.purchasedAt.localeCompare(a.purchasedAt)).map(receipt => {
+  return [...active, ...returned].sort((a, b) => b.purchasedAt.localeCompare(a.purchasedAt)).map(receipt => {
     const { buyerKey: account, cover, ...row } = receipt
     if (cover) row.product.image = imageUrl('purchase-' + row.productId, 0, cover)
     return row
   })
 }
 
-export async function deleteMyPurchase(user, productId) {
+export async function deleteMyPurchase(user, productId, orderId) {
   const owner = accountKey(requireMarketAccount(user, '删除购买记录'))
-  const changed = await transact(['purchases'], 'readwrite', async tx => {
+  const id = String(productId)
+  const changed = await transact(['purchases', 'returnedPurchases'], 'readwrite', async tx => {
+    const archive = tx.objectStore('returnedPurchases')
+    const returned = await readRequest(archive.get([orderId, id]))
+    if (returned) {
+      if (returned.buyerKey !== owner) throw new Error('只能删除自己的购买记录')
+      await readRequest(archive.delete([orderId, id]))
+      requireMarketAccount(user, '删除购买记录')
+      return true
+    }
     const sales = tx.objectStore('purchases')
-    const receipt = await readRequest(sales.get(String(productId)))
+    const receipt = await readRequest(sales.get(id))
     requireMarketAccount(user, '删除购买记录')
-    if (!receipt?.buyerKey) return false
+    if (!receipt?.buyerKey || receipt.orderId !== orderId) return false
     if (receipt.buyerKey !== owner) throw new Error('只能删除自己的购买记录')
     // 从买家索引移除这条记录。商品主键和成交快照继续用于标记已售。
     delete receipt.buyerKey
@@ -244,6 +263,39 @@ export async function deleteMyPurchase(user, productId) {
     return true
   })
   if (changed) notifyChange()
+}
+
+export const returnReasons = [
+  '实物与描述不符', '商品有质量或功能问题', '收到时有破损', '缺少配件或物品',
+  '型号、尺寸或版本不合适', '买错了或不再需要', '其他原因',
+]
+
+export async function returnPurchase(user, orderId, productId, reason, note = '') {
+  const owner = accountKey(requireMarketAccount(user, '申请退货'))
+  const id = String(productId)
+  if (!returnReasons.includes(reason)) throw new Error('请选择退货原因')
+  if (typeof note !== 'string' || note.length > 300) throw new Error('退货说明限 300 字以内')
+  if (reason === '其他原因' && !note.trim()) throw new Error('请填写具体退货原因')
+  // 商品编号锁住当前成交记录；订单号和商品编号一起定位历史记录。
+  // 归档和释放商品在一个事务中完成，重复申请不会改动后来买家的订单。
+  const changed = await transact(['purchases', 'returnedPurchases'], 'readwrite', async tx => {
+    const archive = tx.objectStore('returnedPurchases')
+    const returned = await readRequest(archive.get([orderId, id]))
+    requireMarketAccount(user, '申请退货')
+    if (returned?.buyerKey === owner) return false
+    const sales = tx.objectStore('purchases')
+    const receipt = await readRequest(sales.get(id))
+    if (!receipt || receipt.orderId !== orderId || receipt.buyerKey !== owner) {
+      throw new Error('这条购买记录已变化，请刷新后重试')
+    }
+    const returnInfo = { status: '已退货', approvedAt: new Date().toISOString(), reason, note: note.trim() }
+    await readRequest(archive.add({ ...receipt, returnInfo }))
+    await readRequest(sales.delete(id))
+    requireMarketAccount(user, '申请退货')
+    return true
+  })
+  if (changed) notifyChange()
+  return changed
 }
 
 export async function savePurchases(user, rows, builtInProducts) {

@@ -8,6 +8,7 @@
         </section>
         <section>
           <h2>帮助中心</h2>
+          <router-link :to="{ name: 'platform-support' }">平台客服与交易纠纷</router-link>
           <router-link to="/publish">如何发布商品</router-link>
           <details>
             <summary>交易安全保障</summary>

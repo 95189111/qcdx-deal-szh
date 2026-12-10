@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ArrowLeft, ArrowRight, Promotion, UserFilled } from '@element-plus/icons-vue'
+import { ArrowLeft, ArrowRight, Headset, Promotion, UserFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '../stores/user'
 import { publicImage } from '../assets/publicImage'
 import { sellerGreeting, sellerReply } from '../api/sellerReplies'
@@ -16,7 +16,9 @@ const pending = ref(null)
 const storageUnavailable = ref(false)
 let replyTimer
 
-const suggestions = ['价格还能少一点吗？', '商品成色怎么样？', '可以在哪里面交？']
+const suggestions = computed(() => props.product.status === '已售出'
+  ? ['我想申请退货', '有问题去哪里提交凭证？', '商品原来是什么成色？']
+  : ['价格还能少一点吗？', '商品成色怎么样？', '可以在哪里面交？'])
 const seller = computed(() => props.product.seller)
 const detail = computed(() => ({ name: 'product-detail', params: { id: props.product.id } }))
 const account = computed(() => {
@@ -91,7 +93,8 @@ function send(question) {
   if (!text || pending.value) return
   const time = Date.now()
   const key = prefix.value + time + ':' + crypto.getRandomValues(new Uint32Array(1))[0]
-  const turn = { question: text, answer: sellerReply(props.product, text) }
+  const previousQuestion = turns.value.at(-1)?.question || ''
+  const turn = { question: text, answer: sellerReply(props.product, text, previousQuestion) }
   try {
     storage().setItem(key, JSON.stringify(turn))
   } catch {
@@ -122,6 +125,9 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'nu
         <p>{{ seller.school || '商品卖家' }}</p>
       </div>
       <span class="reply-label">自动回复</span>
+      <router-link class="support-link" :to="{ name: 'platform-support', query: { product: product.id } }">
+        <el-icon><Headset /></el-icon>平台客服
+      </router-link>
     </header>
 
     <router-link class="chat-product" :to="detail">
@@ -193,6 +199,8 @@ const dateFormat = new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'nu
 .seller-identity h1 { font-size: 18px; font-weight: 650; line-height: 1.4; }
 .seller-identity p { margin-top: 2px; color: #b1c2d7; font-size: 12px; }
 .reply-label { margin-left: auto; flex: none; padding: 3px 9px; border: 1px solid #425d70; border-radius: 12px; color: #bdd6df; font-size: 12px; }
+.support-link { display: inline-flex; flex: none; align-items: center; gap: 4px; color: #acdafe; text-decoration: none; font-size: 13px; }
+.support-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .chat-product { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-block: 1px solid #283c51; background: #142335; color: inherit; text-decoration: none; }
 .chat-product:hover .detail-link { color: #bfe8ff; }
 .chat-product img { width: 52px; height: 52px; flex: none; border-radius: 9px; object-fit: cover; }

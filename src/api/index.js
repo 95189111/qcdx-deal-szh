@@ -5,7 +5,7 @@ import {
   savePurchases, withSaleStatus,
 } from './publishedProducts'
 import { ElMessage } from 'element-plus'
-export { deleteMyPurchase, deletePublishedProduct, isMyListing, readMyListings, readMyPurchases } from './publishedProducts'
+export { deleteMyPurchase, deletePublishedProduct, isMyListing, readMyListings, readMyPurchases, returnPurchase, returnReasons } from './publishedProducts'
 
 const service = axios.create({
   baseURL: '/api',

@@ -14,7 +14,7 @@ const router = createRouter({
     ? createWebHistory('/')
     : createWebHashHistory(import.meta.env.BASE_URL),
   scrollBehavior(to, from, savedPosition) {
-    if (to.name === 'product-chat' || from.name === 'product-chat') {
+    if ([to.name, from.name].some(name => name === 'product-chat' || name === 'platform-support')) {
       return savedPosition || { top: 0 }
     }
   },
@@ -38,6 +38,7 @@ const router = createRouter({
     { path: '/product/:id', name: 'product-detail', component: ProductDetail },
     { path: '/product/:id/chat', name: 'product-chat', props: true,
       component: () => import('../views/SellerChat.vue'), meta: { standalone: true } },
+    { path: '/support', name: 'platform-support', component: () => import('../views/PlatformSupport.vue') },
     { path: '/publish', name: 'publish', component: Publish, meta: { requiresAuth: true } },
     { path: '/cart', name: 'cart', component: CollectionView },
     { path: '/favorites', name: 'favorites', component: CollectionView },
