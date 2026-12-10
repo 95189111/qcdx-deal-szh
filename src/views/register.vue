@@ -102,7 +102,7 @@
 
         <div class="login-link">
           已有账号？
-          <router-link to="/login">立即登录</router-link>
+          <router-link :to="{ name: 'login', query: { redirect: route.query.redirect } }">立即登录</router-link>
         </div>
       </div>
     </div>
@@ -111,7 +111,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import * as ElementIcons from '@element-plus/icons-vue'
 const User = ElementIcons.User
@@ -122,6 +122,7 @@ const Postcard = ElementIcons.Postcard
 import { register } from '../api/index'
 
 const router = useRouter()
+const route = useRoute()
 
 const formRef = ref(null)
 const loading = ref(false)
@@ -179,7 +180,7 @@ const handleRegister = async () => {
   try {
     const result = await register(form)
     ElMessage.success(result.message)
-    router.push('/login')
+    router.replace({ name: 'login', query: { redirect: route.query.redirect } })
   } catch {
     // 接口错误由响应拦截器统一提示
   } finally {

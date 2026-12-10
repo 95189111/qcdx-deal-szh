@@ -57,7 +57,7 @@
 
         <div class="register-link">
           还没有账号？
-          <router-link to="/register">立即注册</router-link>
+          <router-link :to="{ name: 'register', query: { redirect: route.query.redirect } }">立即注册</router-link>
         </div>
       </div>
     </div>
@@ -66,7 +66,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import * as ElementIcons from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
@@ -76,6 +76,7 @@ const User = ElementIcons.User
 const Lock = ElementIcons.Lock
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 
 const formRef = ref(null)
@@ -106,7 +107,9 @@ const handleLogin = async () => {
   try {
     const response = await login(form)
     userStore.setUserInfo(response.data.userInfo)
-    router.push('/')
+    const destination = route.query.redirect
+    const returnPaths = ['/user', '/user?tab=purchases', '/cart', '/publish']
+    router.replace(returnPaths.includes(destination) ? destination : '/')
     ElMessage.success('登录成功')
   } catch {
     // 接口错误由响应拦截器统一提示

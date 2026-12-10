@@ -1,12 +1,16 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, nextTick, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { ArrowRight, Delete, Minus, Plus, ShoppingCart, Star } from '@element-plus/icons-vue'
 import { publicImage } from '../assets/publicImage'
 import { useCollectionStore } from '../stores/collection'
-import { getList } from '../api/index'
+import { useUserStore } from '../stores/user'
+import { buyProducts, getList, isMyListing } from '../api/index'
 
 const route = useRoute()
+const router = useRouter()
+const user = useUserStore()
 const collection = useCollectionStore()
 const isCart = computed(() => route.name === 'cart')
 const records = computed(() => isCart.value ? collection.cart : collection.favorites)
@@ -14,10 +18,10 @@ const catalog = ref(new Map())
 const loading = ref(false)
 const failed = ref(false)
 const retry = ref(0)
-watch([() => JSON.stringify(records.value.map(row => row.id)), retry], async (_, __, onCleanup) => {
+watch([() => JSON.stringify(records.value.map(row => row.id)), retry], async ([, attempt], [, previousAttempt], onCleanup) => {
   loading.value = false
   failed.value = false
-  if (records.value.every(row => catalog.value.has(row.id))) return
+  if (!records.value.length || (attempt === previousAttempt && records.value.every(row => catalog.value.has(row.id)))) return
   let current = true
   onCleanup(() => { current = false })
   loading.value = true
@@ -31,8 +35,14 @@ watch([() => JSON.stringify(records.value.map(row => row.id)), retry], async (_,
   }
 }, { immediate: true })
 
+const refreshCatalog = () => { retry.value++ }
+onMounted(() => window.addEventListener('qcdx:market-change', refreshCatalog))
+onUnmounted(() => window.removeEventListener('qcdx:market-change', refreshCatalog))
 const items = computed(() => records.value.map(row => ({ ...row, product: catalog.value.get(row.id) })))
-const available = computed(() => items.value.filter(row => row.product && row.product.status !== '已售出'))
+function purchasable(row) {
+  return !!row.product && row.product.status !== '已售出' && !isMyListing(user.userInfo, row.product)
+}
+const available = computed(() => items.value.filter(purchasable))
 const selected = computed(() => available.value.filter(row => row.selected))
 const selectedCount = computed(() => selected.value.reduce((sum, row) => sum + row.quantity, 0))
 const total = computed(() => selected.value.reduce((cents, row) => cents + Math.round(row.product.price * 100) * row.quantity, 0) / 100)
@@ -42,6 +52,62 @@ function selectAll(checked) {
 const money = value => Number(value).toLocaleString('zh-CN', { maximumFractionDigits: 2 })
 const page = ref(null)
 const announcement = ref('')
+const confirmation = shallowRef(null)
+const showConfirmation = ref(false)
+const buying = ref(false)
+const purchased = ref(false)
+watch([() => user.userInfo?.username, () => user.userInfo?.id, isCart], () => {
+  confirmation.value = null
+  showConfirmation.value = false
+  purchased.value = false
+}, { flush: 'sync' })
+watch(catalog, current => {
+  if (!showConfirmation.value || buying.value) return
+  const unavailable = confirmation.value?.rows.some(row =>
+    !purchasable({ product: current.get(String(row.product.id)) }))
+  if (unavailable) {
+    showConfirmation.value = false
+    confirmation.value = null
+    ElMessage.warning('所选商品已下架或售出，请重新选择')
+  }
+})
+
+function openCheckout() {
+  if (!selected.value.length || buying.value) return
+  if (!user.userInfo) {
+    router.push({ path: '/login', query: { redirect: '/cart' } })
+    return
+  }
+  purchased.value = false
+  confirmation.value = {
+    buyer: { ...user.userInfo },
+    rows: selected.value.map(row => ({ product: row.product, quantity: row.quantity, cartToken: row.addedAt })),
+    count: selectedCount.value,
+    total: total.value,
+  }
+  showConfirmation.value = true
+}
+
+async function confirmPurchase() {
+  const order = confirmation.value
+  if (!order || !showConfirmation.value || buying.value) return
+  buying.value = true
+  try {
+    if (!collection.checkoutStillValid(order.buyer, order.rows)) {
+      throw new Error('账号或已选商品发生变化，请重新确认购物车')
+    }
+    await buyProducts(order.buyer, order.rows)
+    collection.removePurchased(order.buyer, order.rows)
+    if (confirmation.value === order) purchased.value = true
+  } catch (error) {
+    if (confirmation.value === order) ElMessage.error(error.message || '购买失败，请重试')
+  } finally {
+    buying.value = false
+    showConfirmation.value = false
+    confirmation.value = null
+    refreshCatalog()
+  }
+}
 
 async function remove(item) {
   const index = items.value.findIndex(row => row.id === item.id)
@@ -63,6 +129,9 @@ async function remove(item) {
       <router-link to="/cart">购物车 <b>{{ collection.cartCount }}</b></router-link>
       <router-link to="/favorites">收藏 <b>{{ collection.favorites.length }}</b></router-link>
     </nav>
+    <p v-if="isCart && purchased" role="status" class="purchase-success">
+      购买成功 <router-link :to="{ path: '/user', query: { tab: 'purchases' } }">查看购买记录 <el-icon><ArrowRight /></el-icon></router-link>
+    </p>
     <div v-if="loading" class="sheet empty" role="status">正在读取商品…</div>
     <div v-else-if="failed" class="sheet empty"><p>商品暂时无法读取</p><el-button @click="retry++">重新加载</el-button></div>
     <div v-else-if="items.length" class="sheet">
@@ -75,8 +144,8 @@ async function remove(item) {
       <TransitionGroup :key="route.path" name="listing" tag="ul" class="rows">
         <li v-for="item in items" :key="item.id" :data-row="item.id">
           <input v-if="isCart" class="select-item" type="checkbox" :aria-label="'选择' + (item.product?.title || '商品')"
-            :checked="!!item.product && item.product.status !== '已售出' && item.selected"
-            :disabled="!item.product || item.product.status === '已售出'" @change="collection.setSelected(item.id, $event.target.checked)" />
+            :checked="purchasable(item) && item.selected"
+            :disabled="!purchasable(item)" @change="collection.setSelected(item.id, $event.target.checked)" />
           <router-link v-if="item.product" class="item" :to="'/product/' + item.id">
             <img :src="publicImage(item.product.image)" alt="" />
             <span><strong>{{ item.product.title }}</strong><small>{{ item.product.condition }} · {{ item.product.location }}</small></span>
@@ -84,6 +153,7 @@ async function remove(item) {
           <span v-else class="item">商品已下架</span>
           <span v-if="item.product" class="price">¥{{ money(item.product.price) }}</span>
           <small v-if="item.product?.status === '已售出'">已售出</small>
+          <small v-else-if="item.product && isMyListing(user.userInfo, item.product)">我发布的商品</small>
           <div v-else-if="isCart && item.product" class="quantity">
             <button type="button" :aria-label="'减少' + item.product.title + '数量'" :disabled="item.quantity <= 1"
               @click="collection.changeQuantity(item.id, -1)"><el-icon><Minus /></el-icon></button>
@@ -100,7 +170,10 @@ async function remove(item) {
       </TransitionGroup>
       <div class="summary">
         <router-link to="/product-list">继续逛集市 <el-icon><ArrowRight /></el-icon></router-link>
-        <span v-if="isCart" aria-live="polite">已选 {{ selectedCount }} 件，合计 <strong>¥{{ money(total) }}</strong></span>
+        <div v-if="isCart" class="checkout">
+          <span aria-live="polite">已选 {{ selectedCount }} 件，合计 <strong>¥{{ money(total) }}</strong></span>
+          <el-button type="primary" :disabled="!selectedCount || buying" @click="openCheckout">{{ user.userInfo ? '购买所选商品' : '登录后购买' }}</el-button>
+        </div>
       </div>
     </div>
     <div v-else class="sheet empty">
@@ -109,6 +182,20 @@ async function remove(item) {
       <router-link to="/product-list">去逛集市 <el-icon><ArrowRight /></el-icon></router-link>
     </div>
     <span role="status" class="sr-only">{{ announcement }}</span>
+    <el-dialog v-model="showConfirmation" title="确认购买" width="min(440px, calc(100% - 32px))"
+      :close-on-click-modal="!buying" :close-on-press-escape="!buying" :show-close="!buying">
+      <template v-if="confirmation">
+        <p>本次为本地模拟交易。确认后，商品将标记为已售出，购买记录保存在当前浏览器中，不会产生实际扣款。</p>
+        <ul class="order-lines">
+          <li v-for="row in confirmation.rows" :key="row.product.id"><span>{{ row.product.title }}</span> × {{ row.quantity }}</li>
+        </ul>
+        <p>共 {{ confirmation.count }} 件，合计 <strong>¥{{ money(confirmation.total) }}</strong></p>
+      </template>
+      <template #footer>
+        <el-button :disabled="buying" @click="showConfirmation = false">取消</el-button>
+        <el-button type="primary" :loading="buying" @click="confirmPurchase">确认购买</el-button>
+      </template>
+    </el-dialog>
   </section>
 </template>
 
@@ -139,7 +226,13 @@ input[type="checkbox"] { margin: 0; width: 17px; height: 17px; accent-color: #38
 .rows .add-cart { width: auto; padding-inline: 12px; }
 button:disabled { opacity: .38; cursor: default; }
 .rows .remove { color: #9fadc0; background: transparent; border: 0; }
-.summary { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
+.summary { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; padding: 18px 0; }
+.checkout, .purchase-success { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.purchase-success { margin-top: 18px; padding: 13px 16px; background: #192d45; border-radius: 8px; }
+.purchase-success a { display: inline-flex; align-items: center; gap: 4px; }
+.order-lines { list-style: none; padding: 10px 0; }
+.order-lines li { display: flex; justify-content: space-between; gap: 8px; padding-block: 4px; }
+.order-lines li span { overflow-wrap: anywhere; }
 .summary strong { font-size: 21px; margin-left: 6px; }
 .empty { text-align: center; padding: 52px 16px; background: #101d30; border-radius: 12px; }
 .empty-icon { font-size: 34px; color: #8caedc; }

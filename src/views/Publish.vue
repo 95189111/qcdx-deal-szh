@@ -3,6 +3,7 @@
     <div class="container">
       <div class="page-header">
         <h1>发布商品</h1>
+        <p v-if="!user.userInfo">先<router-link :to="{ name: 'login', query: { redirect: '/publish' } }">登录</router-link>再发布，可在个人中心查看商品。</p>
       </div>
 
       <div class="publish-layout">
@@ -332,6 +333,8 @@ const handleReset = () => {
   .preview-image { aspect-ratio: 16 / 8; }
 }
 .page-header { margin-bottom: 24px; }
+.page-header p { margin-top: 10px; color: #b7c5d8; }
+.page-header a { color: #a9ceff; text-underline-offset: 3px; }
 .page-header h1 { color: #f1f7ff; font-size: clamp(30px,3.4vw,48px); line-height: 1.16; letter-spacing: -.04em; }
 .publish-form-card {
   position: relative; padding: clamp(20px,4vw,44px);

@@ -1,7 +1,11 @@
 import axios from 'axios'
 import { filterProducts } from './productCategories'
-import { isPublishedId, readPublishedProduct, readPublishedProducts, savePublishedProduct } from './publishedProducts'
+import {
+  isPublishedId, readPublishedProduct, readPublishedProducts, savePublishedProduct,
+  savePurchases, withSaleStatus,
+} from './publishedProducts'
 import { ElMessage } from 'element-plus'
+export { isMyListing, readMyListings, readMyPurchases } from './publishedProducts'
 
 const service = axios.create({
   baseURL: '/api',
@@ -53,15 +57,17 @@ export const getBanners = () => {
 
 export const getLatestProducts = async () => {
   const [result, published] = await Promise.all([service.get('/product/latest'), readPublishedProducts(4)])
-  return { ...result, data: [...published, ...result.data].slice(0, 4) }
+  return { ...result, data: await withSaleStatus([...published, ...result.data].slice(0, 4)) }
 }
 
 // 获取商品详情
 export const getDetail = async (id) => {
-  if (isPublishedId(id)) {
-    return { code: 200, message: 'success', data: await readPublishedProduct(id) }
-  }
-  return service.get(`/product/${encodeURIComponent(id)}`)
+  const result = isPublishedId(id)
+    ? { code: 200, message: 'success', data: await readPublishedProduct(id) }
+    : await service.get(`/product/${encodeURIComponent(id)}`)
+  if (!result.data) return result
+  const [product] = await withSaleStatus([result.data])
+  return { ...result, data: product }
 }
 
 // 发布商品
@@ -83,5 +89,14 @@ export const getList = async (query) => {
     service.get('/products', { params: query }),
     readPublishedProducts(),
   ])
-  return { ...result, data: [...filterProducts(published, query), ...result.data] }
+  return { ...result, data: await withSaleStatus([...filterProducts(published, query), ...result.data]) }
+}
+
+// 商品价款和卖家以接口或本地发布记录为准，购物车仅提供商品编号、数量及原先显示的价格。
+export async function buyProducts(user, rows) {
+  if (!user) throw new Error('请先登录后购买')
+  if (!Array.isArray(rows) || !rows.length) throw new Error('请选择要购买的商品')
+  const builtInProducts = rows.some(row => !isPublishedId(row.product?.id))
+    ? (await service.get('/products')).data : []
+  return savePurchases(user, rows, builtInProducts)
 }

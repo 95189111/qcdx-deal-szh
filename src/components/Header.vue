@@ -1,7 +1,6 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { ArrowDown, Plus, Shop, Search, ShoppingCart, Star } from '@element-plus/icons-vue'
 import { publicImage } from '../assets/publicImage'
 import { useUserStore } from '../stores/user'
@@ -21,9 +20,14 @@ const search = () => {
   router.push({ path: '/product-list', query: { keyword: keyword.value.trim() || undefined } })
 }
 const onCommand = (command) => {
-  if (command === 'profile') ElMessage.info('个人中心暂未开放')
+  if (command === 'profile') router.push({ name: 'user' })
   if (command === 'logout') user.setUserInfo(null)
 }
+watch(() => user.userInfo, info => {
+  if (!info && route.name === 'user') {
+    router.replace({ name: 'login', query: { redirect: route.fullPath } })
+  }
+})
 </script>
 
 <template>

@@ -6,6 +6,7 @@ import Register from '../views/register.vue'
 import ProductDetail from '../views/ProductDetail.vue'
 import ProductList from '../views/ProductList.vue'
 import Publish from '../views/Publish.vue'
+import { useUserStore } from '../stores/user'
 const CollectionView = () => import('../views/CollectionView.vue')
 
 const router = createRouter({
@@ -33,6 +34,16 @@ const router = createRouter({
     { path: '/publish', name: 'publish', component: Publish },
     { path: '/cart', name: 'cart', component: CollectionView },
     { path: '/favorites', name: 'favorites', component: CollectionView },
+    {
+      path: '/user',
+      name: 'user',
+      component: () => import('../views/UserCenter.vue'),
+      beforeEnter: to => Boolean(useUserStore().userInfo) || {
+        name: 'login',
+        query: { redirect: to.query.tab === 'purchases' ? '/user?tab=purchases' : '/user' },
+        replace: true,
+      },
+    },
   ]
 })
 

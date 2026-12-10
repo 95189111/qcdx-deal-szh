@@ -2,32 +2,69 @@
 const localPrefix = 'local-'
 const imageUrls = new Map()
 
-function withStore(mode, operation) {
+const changeEvent = 'qcdx:market-change'
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', event => {
+    if (event.key === changeEvent) window.dispatchEvent(new Event(changeEvent))
+  })
+}
+
+function notifyChange() {
+  window.dispatchEvent(new Event(changeEvent))
+  try {
+    localStorage.setItem(changeEvent, Date.now() + ':' + Math.random())
+  } catch {
+    // 当前页面已经收到通知；部分浏览器可能单独禁用 localStorage。
+  }
+}
+
+function openMarket() {
   return new Promise((resolve, reject) => {
-    const open = indexedDB.open('qcdx-deal-szh-published', 1)
-    open.onupgradeneeded = () => {
-      open.result.createObjectStore('products', { keyPath: 'key', autoIncrement: true })
-    }
-    open.onerror = () => reject(open.error)
-    open.onsuccess = () => {
-      const db = open.result
-      try {
-        const transaction = db.transaction('products', mode)
-        const request = operation(transaction.objectStore('products'))
-        transaction.oncomplete = () => {
-          db.close()
-          resolve(request.result)
-        }
-        transaction.onabort = () => {
-          db.close()
-          reject(transaction.error || new Error('商品数据读写失败'))
-        }
-      } catch (error) {
-        db.close()
-        reject(error)
+    const open = indexedDB.open('qcdx-deal-szh-published', 2)
+    open.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion < 1) {
+        open.result.createObjectStore('products', { keyPath: 'key', autoIncrement: true })
+      }
+      if (oldVersion < 2) {
+        const purchases = open.result.createObjectStore('purchases', { keyPath: 'productId' })
+        purchases.createIndex('buyer', 'buyerKey')
       }
     }
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => resolve(open.result)
   })
+}
+
+function readRequest(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+
+async function transact(stores, mode, operation) {
+  const db = await openMarket()
+  try {
+    const tx = db.transaction(stores, mode)
+    const done = new Promise((resolve, reject) => {
+      tx.oncomplete = resolve
+      tx.onabort = () => reject(tx.error || new Error('本地交易未完成，请重试'))
+    })
+    const work = Promise.resolve().then(() => operation(tx)).catch(error => {
+      try { tx.abort() } catch { /* 失败的请求可能已中止事务。 */ }
+      throw error
+    })
+    const [result] = await Promise.all([work, done])
+    return result
+  } finally {
+    db.close()
+  }
+}
+
+async function withStore(mode, operation) {
+  const request = await transact(['products'], mode, tx => operation(tx.objectStore('products')))
+  return request.result
 }
 
 export function isPublishedId(id) {
@@ -52,21 +89,23 @@ function asProduct(record, detail = false) {
   }
 }
 
+function collectPublished(store, limit, include = () => true) {
+  const result = []
+  const request = store.openCursor(null, 'prev')
+  request.onsuccess = () => {
+    const cursor = request.result
+    if (!cursor) return
+    if (include(cursor.value)) result.push(asProduct(cursor.value))
+    if (limit == null || result.length < limit) cursor.continue()
+  }
+  return { result }
+}
+
 export async function readPublishedProducts(limit) {
   try {
     if (!globalThis.indexedDB) return []
     // 自增主键按发布顺序递增，首页读满四件后就停止打开游标。
-    return await withStore('readonly', store => {
-      const result = []
-      const request = store.openCursor(null, 'prev')
-      request.onsuccess = () => {
-        const cursor = request.result
-        if (!cursor) return
-        result.push(asProduct(cursor.value))
-        if (limit == null || result.length < limit) cursor.continue()
-      }
-      return { result }
-    })
+    return await withStore('readonly', store => collectPublished(store, limit))
   } catch {
     // 浏览器禁止站点存储时，首页和分类列表仍可展示内置商品。
     return []
@@ -93,6 +132,7 @@ export async function savePublishedProduct(fields, images, seller) {
     ...fields,
     seller: {
       id: seller?.id ?? null,
+      username: seller?.username || '',
       nickname: seller?.nickname || seller?.username || '校园用户',
       avatar: seller?.avatar || '/images/avatar.png',
       school: seller?.school || '',
@@ -102,5 +142,118 @@ export async function savePublishedProduct(fields, images, seller) {
     viewCount: 0,
     status: '在售',
   }))
+  notifyChange()
   return localPrefix + key
+}
+
+const hasId = user => user?.id != null && String(user.id).trim() !== ''
+
+function buyerKey(user) {
+  if (hasId(user)) return 'id:' + user.id
+  return user?.username?.trim() ? 'username:' + user.username.trim() : null
+}
+
+export function isMyListing(user, product) {
+  const seller = product?.seller
+  if (!user || !seller) return false
+  if (hasId(seller)) return hasId(user) && String(seller.id) === String(user.id)
+  // 仅使用明确记录的账号名。匿名发布时显示的昵称不能用于判断归属。
+  return !!seller.username && seller.username === user.username
+}
+
+export async function readMyListings(user) {
+  if (!buyerKey(user)) return []
+  const products = await withStore('readonly', store =>
+    collectPublished(store, undefined, product => isMyListing(user, product))
+  )
+  return withSaleStatus(products)
+}
+
+export async function withSaleStatus(products) {
+  if (!products.length) return products
+  let sold
+  try {
+    const keys = await transact(['purchases'], 'readonly', tx =>
+      readRequest(tx.objectStore('purchases').getAllKeys())
+    )
+    sold = new Set(keys)
+  } catch {
+    // 浏览器禁用本地存储时，内置商品仍可浏览，购买无法提交。
+    return products
+  }
+  return products.map(product => sold.has(String(product.id)) ? { ...product, status: '已售出' } : product)
+}
+
+export async function readMyPurchases(user) {
+  const owner = buyerKey(user)
+  if (!owner) return []
+  const receipts = await transact(['purchases'], 'readonly', tx =>
+    readRequest(tx.objectStore('purchases').index('buyer').getAll(owner))
+  )
+  return receipts.sort((a, b) => b.purchasedAt.localeCompare(a.purchasedAt)).map(receipt => {
+    const { buyerKey: account, cover, ...row } = receipt
+    if (cover) row.product.image = imageUrl('purchase-' + row.productId, 0, cover)
+    return row
+  })
+}
+
+export async function savePurchases(user, rows, builtInProducts) {
+  const owner = buyerKey(user)
+  if (!owner) throw new Error('请先登录后购买')
+  if (!rows.length) throw new Error('请选择要购买的商品')
+  function checkSession() {
+    let active = null
+    try { active = JSON.parse(localStorage.getItem('userInfo')) } catch { /* 无法确认登录身份。 */ }
+    if (buyerKey(active) !== owner) throw new Error('登录账号已变化，请重新确认购买')
+  }
+  const purchasedAt = new Date().toISOString()
+  const orderId = 'order-' + Date.now() + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
+  const catalog = new Map(builtInProducts.map(product => [String(product.id), product]))
+  // 每件二手商品只能成交一次。唯一主键和同一个事务保证整单同时成交或回滚。
+  await transact(['products', 'purchases'], 'readwrite', async tx => {
+    checkSession()
+    const sales = tx.objectStore('purchases')
+    let orderCents = 0
+    for (const { product: shown, quantity, cartToken } of rows) {
+      const id = String(shown?.id)
+      let product = catalog.get(id)
+      let cover = null
+      if (isPublishedId(id)) {
+        const key = Number(id.slice(localPrefix.length))
+        const local = await readRequest(tx.objectStore('products').get(key))
+        if (local) {
+          const { key: recordKey, photos, ...fields } = local
+          product = { ...fields, id, image: '' }
+          cover = photos[0]
+        }
+      }
+      if (!product) throw new Error('商品已失效，请刷新后重试')
+      if (isMyListing(user, product)) throw new Error('无法购买自己发布的商品')
+      if (product.status !== '在售' || await readRequest(sales.getKey(id)) !== undefined) {
+        throw new Error('「' + product.title + '」已售出')
+      }
+      if (!Number.isSafeInteger(quantity) || quantity < 1) throw new Error('商品数量无效')
+      if (!Number.isFinite(product.price) || product.price < 0 || shown.price !== product.price) {
+        throw new Error('商品价格已变化，请刷新后重试')
+      }
+      const cents = Math.round(product.price * 100) * quantity
+      orderCents += cents
+      if (!Number.isSafeInteger(orderCents)) throw new Error('购买数量过大')
+      await readRequest(sales.add({
+        productId: id,
+        product: { ...product, status: '已售出' },
+        cover,
+        buyerKey: owner,
+        orderId,
+        purchasedAt,
+        quantity,
+        unitPrice: product.price,
+        total: cents / 100,
+        cartToken,
+      }))
+    }
+    checkSession()
+  })
+  notifyChange()
+  return { orderId, purchasedAt }
 }

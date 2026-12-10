@@ -6,6 +6,12 @@ import { useUserStore } from './user'
 const prefix = 'qcdx:collection:'
 const guest = prefix + 'guest:'
 
+function collectionScope(info) {
+  if (!info) return guest
+  const account = info.username ? 'user:' + info.username : 'id:' + info.id
+  return prefix + encodeURIComponent(account) + ':'
+}
+
 // 早期的购物车只记录商品 ID，每条旧记录对应一件商品。
 function quantityOf(row) {
   return Number.isSafeInteger(row.quantity) && row.quantity > 0 ? row.quantity : 1
@@ -31,11 +37,7 @@ function readEntries(scope) {
 
 export const useCollectionStore = defineStore('collection', () => {
   const user = useUserStore()
-  const scope = computed(() => {
-    if (!user.userInfo) return guest
-    const account = user.userInfo.username ? 'user:' + user.userInfo.username : 'id:' + user.userInfo.id
-    return prefix + encodeURIComponent(account) + ':'
-  })
+  const scope = computed(() => collectionScope(user.userInfo))
   const entries = shallowRef(new Map())
 
   function reload() {
@@ -102,6 +104,31 @@ export const useCollectionStore = defineStore('collection', () => {
   function removeFromCart(id) {
     if (save('cart', id, null)) ElMessage.success('已从购物车移除')
   }
+  function matchesReceiptRow(entry, row) {
+    return entry?.kind === 'cart' && entry.selected &&
+      entry.addedAt === row.cartToken && quantityOf(entry) === row.quantity
+  }
+  function checkoutStillValid(buyer, rows) {
+    const owner = collectionScope(buyer)
+    if (!buyer || owner !== collectionScope(JSON.parse(localStorage.getItem('userInfo')))) return false
+    return rows.every(row => {
+      const entry = JSON.parse(localStorage.getItem(owner + 'cart:' + row.product.id))
+      return matchesReceiptRow(entry, row)
+    })
+  }
+  // 成交期间切换账号或重新加入了商品，只清理原账号中此次确认的记录。
+  function removePurchased(buyer, rows) {
+    const owner = collectionScope(buyer)
+    try {
+      for (const row of rows) {
+        const key = owner + 'cart:' + row.product.id
+        if (matchesReceiptRow(JSON.parse(localStorage.getItem(key)), row)) localStorage.removeItem(key)
+      }
+      if (owner === scope.value) reload()
+    } catch {
+      ElMessage.warning('购买已记录，购物车清理失败，请刷新后检查')
+    }
+  }
   function updateCartRow(id, update) {
     try {
       const row = JSON.parse(localStorage.getItem(scope.value + 'cart:' + id))
@@ -127,5 +154,6 @@ export const useCollectionStore = defineStore('collection', () => {
     })
   }
 
-  return { cart, cartCount, favorites, isFavorite, inCart, toggleFavorite, addToCart, removeFromCart, setSelected, changeQuantity }
+  return { cart, cartCount, favorites, isFavorite, inCart, toggleFavorite, addToCart, removeFromCart,
+    setSelected, changeQuantity, checkoutStillValid, removePurchased }
 })
