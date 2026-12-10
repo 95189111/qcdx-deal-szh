@@ -1,10 +1,10 @@
 <template>
   <div class="app-layout">
-    <Header />
+    <Header v-if="!$route.meta.standalone" />
     <main class="main-content">
       <router-view />
     </main>
-    <Footer />
+    <Footer v-if="!$route.meta.standalone" />
   </div>
 </template>
 

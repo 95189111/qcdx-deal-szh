@@ -117,9 +117,9 @@
                 <p class="seller-name">{{ product.seller.nickname }}</p>
                 <p class="seller-school">{{ product.seller.school }}</p>
               </div>
-              <el-button type="primary" plain :icon="ChatSquare" @click="chatOpen = true">
-                联系卖家
-              </el-button>
+              <router-link class="contact-seller" :to="{ name: 'product-chat', params: { id: product.id } }">
+                <el-icon><ChatSquare /></el-icon>联系卖家
+              </router-link>
             </div>
           </div>
         </div>
@@ -138,7 +138,6 @@
         </el-card>
       </div>
       <ProductComments v-if="product" :key="product.id" :product="product" />
-      <ProductChat v-if="product" v-model="chatOpen" :product="product" />
       <el-empty v-if="!loading && !product" :description="unavailable ? '商品已下架' : '暂无商品详情'">
         <router-link to="/product-list">返回商品集市</router-link>
       </el-empty>
@@ -155,7 +154,6 @@ import { getDetail } from '../api/index'
 import { useCollectionStore } from '../stores/collection'
 import SoldStamp from '../components/SoldStamp.vue'
 import ProductComments from '../components/ProductComments.vue'
-import ProductChat from '../components/ProductChat.vue'
 
 const route = useRoute()
 // 获取商品详情数据
@@ -169,7 +167,6 @@ onUnmounted(() => window.removeEventListener('qcdx:market-change', refreshProduc
 const selected = ref(0)
 const magnified = ref(false)
 const previewOpen = ref(false)
-const chatOpen = ref(false)
 let previewTrigger
 const collection = useCollectionStore()
 const isFavorited = computed(() => collection.isFavorite(product.value?.id))
@@ -203,7 +200,6 @@ watch([() => route.params.id, revision], async ([id], [previousId], onCleanup) =
     selected.value = 0
     magnified.value = false
     previewOpen.value = false
-    chatOpen.value = false
     unavailable.value = false
     loading.value = true
   }
@@ -313,6 +309,11 @@ watch([() => route.params.id, revision], async ([id], [previousId], onCleanup) =
 .seller-info { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .seller-details { min-width: 0; margin-right: auto; }
 .seller-name { color: #eef4ff; font-weight: 650; }
+.contact-seller {
+  display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px;
+  color: #b6dbff; background: #142e4f; border: 1px solid #386399; border-radius: 8px; text-decoration: none;
+  &:hover { border-color: #82bfff; background: #1d3b60; }
+}
 .description-section { margin-top: 22px; }
 .description-section .el-card {
   border: 1px solid #2d486d; border-radius: 14px; box-shadow: none; background: #122033;
