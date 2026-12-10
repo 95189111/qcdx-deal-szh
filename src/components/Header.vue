@@ -19,7 +19,7 @@
         <template v-if="isLoggedIn">
           <el-dropdown trigger="hover" @command="handleUserCommand">
             <span class="user-dropdown">
-              <el-avatar :size="36" :src="userInfo?.avatar" />
+              <el-avatar :size="36" :src="publicImage(userInfo?.avatar)" />
               <span class="username">{{ userInfo?.nickname }}</span>
             </span>
             <template #dropdown>
@@ -43,6 +43,7 @@
 </template>
 
 <script setup>
+import { publicImage } from '../assets/publicImage'
 import { useRouter } from 'vue-router'
 import{computed,ref} from 'vue'
 import { useUserStore } from '../stores/user'

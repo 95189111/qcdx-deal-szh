@@ -1,10 +1,12 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHistory, createWebHashHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import Login from '../views/login.vue'
 import Register from '../views/register.vue'
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
+  history: import.meta.env.BASE_URL === '/'
+    ? createWebHistory('/')
+    : createWebHashHistory(import.meta.env.BASE_URL),
   routes: [
     {
       path: '/',

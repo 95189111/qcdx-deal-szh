@@ -1,7 +1,7 @@
 <template>
   <div class="product-card" @click="goToDetail">
     <div class="image-wrapper">
-      <img :src="product.image" :alt="product.title" />
+      <img :src="publicImage(product.image)" :alt="product.title" />
       <div class="condition-tag">{{ product.condition }}</div>
     </div>
 
@@ -14,7 +14,7 @@
       </div>
 
       <div class="seller-info">
-        <el-avatar :size="24" :src="product.seller.avatar" />
+        <el-avatar :size="24" :src="publicImage(product.seller.avatar)" />
         <span class="seller-name">{{ product.seller.nickname }}</span>
       </div>
 
@@ -49,6 +49,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { publicImage } from '../assets/publicImage'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import * as ElementIcons from '@element-plus/icons-vue'

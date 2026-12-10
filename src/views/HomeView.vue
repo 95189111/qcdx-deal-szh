@@ -5,6 +5,7 @@ import * as icons from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import ProductCard from '@/components/ProductCard.vue'
 import { getLatestProducts } from '../api/index'
+import { publicImage } from '../assets/publicImage'
 
 // 获取顶部轮播图数据
 const banners = ref([])
@@ -48,7 +49,7 @@ onMounted(() => {
     <div class="banner-section">
       <el-carousel :interval="4000" type="card" height="300px">
         <el-carousel-item v-for="banner in banners" :key="banner.id">
-          <img class="banner-image" :src="banner.image" :alt="banner.title" />
+          <img class="banner-image" :src="publicImage(banner.image)" :alt="banner.title" />
         </el-carousel-item>
       </el-carousel>
     </div>
