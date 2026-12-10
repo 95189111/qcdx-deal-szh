@@ -26,7 +26,11 @@ html.dark {
   --el-border-color: var(--line);
   --el-border-color-light: #213653;
   --el-border-radius-base: 9px;
-  --el-font-family: "Inter", "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+  --font-heading: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+  --el-font-family: "Inter", var(--font-heading);
+  --font-price: "Inter", "Segoe UI", "Helvetica Neue", Arial, var(--font-heading);
+  --heading-tracking: .025em;
+  --price-ink: #a6eddf;
   font-family: var(--el-font-family);
   color: var(--ink);
   background: var(--paper);
@@ -34,8 +38,9 @@ html.dark {
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
-body { margin: 0; min-width: 320px; font-size: 14px; -webkit-font-smoothing: antialiased; }
+body { margin: 0; font-size: 14px; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, ul { margin: 0; }
+h1, h2, h3 { font-family: var(--font-heading); }
 button, input, select, textarea { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 :where(a, button, input, [tabindex]):focus-visible { outline: 3px solid #70e6ff; outline-offset: 3px; }

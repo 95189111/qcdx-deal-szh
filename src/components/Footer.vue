@@ -45,9 +45,10 @@
   gap: clamp(20px, 4vw, 60px);
   padding: 34px 0 26px;
 }
-h2 { margin: 0 0 10px; font-size: 14px; font-weight: 650; color: #ecf1f8; }
+h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; line-height: 1.45; letter-spacing: var(--heading-tracking); color: #ecf1f8; }
 .about h2 { font-size: 18px; }
-p, a, details { margin: 0; font-size: 13px; line-height: 1.9; }
+p, a, details { margin: 0; font-size: 14px; line-height: 1.8; }
+.about p, details p { max-inline-size: 28em; text-wrap: pretty; }
 a { display: table; color: inherit; text-decoration: none; }
 summary { cursor: pointer; }
 a:hover, summary:hover { color: #a9caff; }

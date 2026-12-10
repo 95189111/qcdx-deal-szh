@@ -92,7 +92,10 @@ const cartLabel = computed(() => sold.value ? '已售出' : added.value ? '已�
   background: #fffffff2;
 }
 .card-content { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 14px 15px 9px; }
-.title { font-size: 16px; line-height: 1.5; font-weight: 620; margin: 0; }
+.title {
+  margin: 0; color: #f0f6ff;
+  font-size: 16px; line-height: 1.55; font-weight: 600; letter-spacing: .015em;
+}
 .title a {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -106,9 +109,12 @@ const cartLabel = computed(() => sold.value ? '已售出' : added.value ? '已�
 .title a:focus-visible { outline: none; }
 .title a:focus-visible::after { outline: 3px solid #9bbfff; outline-offset: -3px; }
 .price-info { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-top: 7px; }
-.current-price { color: #f8fafc; font-size: 24px; font-weight: 720; letter-spacing: -.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.current-price small { margin-right: 3px; font-size: .65em; }
-.original-price { color: #9eacc1; font-size: 12px; }
+.current-price {
+  color: var(--price-ink); font-family: var(--font-price); font-size: 25px; font-weight: 700;
+  line-height: 1.2; letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.current-price small { margin-right: 3px; font-size: .65em; font-weight: 600; }
+.original-price { color: #a6b5c9; font-family: var(--font-price); font-size: 12px; font-variant-numeric: tabular-nums; }
 .meta-info, .seller-row, .seller-info, .location, .views { display: flex; align-items: center; }
 .meta-info, .seller-row { justify-content: space-between; gap: 7px; }
 .meta-info { margin: 12px 0; color: #b3c1d3; font-size: 12px; }
@@ -152,7 +158,7 @@ const cartLabel = computed(() => sold.value ? '已售出' : added.value ? '已�
   .product-card { border-radius: 10px; }
   .image-wrapper { aspect-ratio: 1.16; }
   .card-content { padding: 10px 10px 6px; }
-  .title { font-size: 14px; }
+  .title { font-size: 15px; }
   .current-price { font-size: 21px; }
   .condition-tag { bottom: 7px; left: 7px; font-size: 11px; }
   .favorite-button { top: 6px; right: 6px; }

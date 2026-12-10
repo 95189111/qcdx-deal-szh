@@ -143,7 +143,7 @@ watch([appliedCategory, appliedKeyword, retry], async ([category, keyword], _, o
 .list-heading {
   display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
   margin-bottom: 24px;
-  h1 { color: #f2f7ff; font-size: clamp(30px, 3.5vw, 48px); letter-spacing: -.04em; line-height: 1.16; }
+  h1 { color: #f2f7ff; font-size: clamp(28px, 3.2vw, 44px); letter-spacing: var(--heading-tracking); line-height: 1.28; }
   span { color: #99cfff; font-weight: 600; font-variant-numeric: tabular-nums; }
 }
 .filter-section {
@@ -154,7 +154,7 @@ watch([appliedCategory, appliedKeyword, retry], async ([category, keyword], _, o
   background: #132236;
   .filter-row { min-width: 0; }
   .filter-row:last-child { flex: 1 1 235px; max-width: 380px; }
-  .filter-label { display: block; margin-bottom: 12px; color: #cbdef7; font-weight: 650; }
+  .filter-label { display: block; margin-bottom: 12px; color: #cbdef7; font-weight: 600; letter-spacing: .05em; }
   :deep(.el-radio-group) { gap: 7px; }
   :deep(.el-radio-button__inner) {
     padding: 10px 14px; border: 1px solid #3a5476; border-radius: 7px;
@@ -172,7 +172,7 @@ watch([appliedCategory, appliedKeyword, retry], async ([category, keyword], _, o
   display: inline-flex; align-items: center; gap: 5px;
   padding: 7px 11px;
   color: #b2c4d9;
-  b { color: #eafcff; font-family: 'IBM Plex Mono', monospace; }
+  b { color: #eafcff; font-family: var(--font-price); font-size: 1.15em; }
 }
 .active-filters {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: -12px 0 20px; color: #82c8ff;

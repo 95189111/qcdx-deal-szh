@@ -41,7 +41,7 @@
           <h1 class="product-title">{{ product.title }}</h1>
 
           <div class="price-row">
-            <span class="current-price">¥{{ product.price }}</span>
+            <span class="current-price"><small>¥</small>{{ product.price }}</span>
             <span class="original-price"
               >原价 ¥{{ product.originalPrice }}</span
             >
@@ -241,20 +241,21 @@ watch([() => route.params.id, revision], async ([id], [previousId], onCleanup) =
 .info-section { min-width: 0; }
 .product-title {
   margin: .15em 0 .45em; color: #f1f7ff; font-size: clamp(26px,3vw,42px);
-  letter-spacing: -.03em; line-height: 1.25; overflow-wrap: anywhere;
+  letter-spacing: var(--heading-tracking); line-height: 1.35; text-wrap: balance; overflow-wrap: anywhere;
 }
 .price-row { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
 .current-price {
-  color: #d7e7ff; font: 760 clamp(31px,3.2vw,46px)/1.15 'Segoe UI', sans-serif; font-variant-numeric: tabular-nums;
-  letter-spacing: -.05em;
+  color: var(--price-ink); font-family: var(--font-price); font-size: clamp(31px,3.2vw,46px);
+  font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -.025em; overflow-wrap: anywhere;
 }
-.original-price { color: #adbed6; text-decoration: line-through; }
+.current-price small { margin-right: 3px; font-size: .62em; font-weight: 600; }
+.original-price { color: #adbed6; font-variant-numeric: tabular-nums; text-decoration: line-through; }
 .info-grid {
   display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 20px; margin: 24px 0; padding-block: 20px;
   border-block: 1px solid #2c4462;
 }
-.info-item { display: grid; gap: 6px; justify-items: start; color: #dfecff; overflow-wrap: anywhere; }
+.info-item { display: grid; gap: 6px; justify-items: start; color: #dfecff; line-height: 1.6; overflow-wrap: anywhere; }
 .label, .seller-school { font-size: 13px; color: #a7bad4; }
 .action-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
 .action-buttons .el-button { margin: 0; border-radius: 8px; }
@@ -272,8 +273,8 @@ watch([() => route.params.id, revision], async ([id], [previousId], onCleanup) =
 .description-section .el-card {
   border: 1px solid #2d486d; border-radius: 14px; box-shadow: none; background: #122033;
 }
-.card-header { color: #e6f6ff; font-size: 19px; font-weight: 700; }
-.description-content { max-width: 80ch; color: #c8daef; line-height: 1.9; white-space: pre-line; overflow-wrap: anywhere; }
+.card-header { color: #e6f6ff; font-family: var(--font-heading); font-size: 19px; font-weight: 700; letter-spacing: var(--heading-tracking); }
+.description-content { max-width: 38em; color: #cedcec; font-size: clamp(15px, 1.2vw, 17px); line-height: 1.85; white-space: pre-line; overflow-wrap: anywhere; }
 @media (max-width: 760px) {
   .product-detail-card { grid-template-columns: minmax(0,1fr); gap: 16px; }
   .main-image { aspect-ratio: 1.25; }

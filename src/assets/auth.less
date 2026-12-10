@@ -3,7 +3,7 @@
   --el-color-primary: #409eff;
   --el-text-color-primary: #303133;
   --el-text-color-regular: #48505c;
-  --el-text-color-placeholder: #858e9b;
+  --el-text-color-placeholder: #637386;
   --el-border-color: #d5dce5;
   --el-fill-color-blank: #fff;
   --el-bg-color: #fff;
@@ -28,9 +28,11 @@
 }
 
 .login-title, .register-title {
-  color: #303133;
+  color: #19334f;
   text-align: center;
   font-size: clamp(28px, 1.85vw, 35px);
+  font-weight: 700;
+  letter-spacing: .06em;
   line-height: 1.2;
   margin: 0 0 clamp(28px, 2.1vw, 40px);
 }
@@ -54,7 +56,7 @@
   :deep(.el-input__inner) { font-size: 16px; color: #28303a; }
   :deep(.el-input__prefix), :deep(.el-input__suffix) { color: #939ba7; }
   :deep(.el-form-item.is-error .el-input__wrapper) { box-shadow: inset 0 0 0 1px #db5154; }
-  :deep(.el-form-item__error) { color: #ad2833; }
+  :deep(.el-form-item__error) { color: #ad2833; font-size: 12px; line-height: 1.35; }
   :deep(.el-checkbox__label) { color: #454d59; font-size: 15px; line-height: 1.6; white-space: normal; }
 }
 .form-options { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; }
@@ -76,7 +78,7 @@
 a { color: #1879d4; text-decoration: none; }
 a:hover, a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
 .forgot-link, .register-link, .login-link { font-size: 16px; }
-.register-link, .login-link { margin-top: clamp(22px, 1.6vw, 30px); text-align: center; color: #535c69; }
+.register-link, .login-link { margin-top: clamp(22px, 1.6vw, 30px); text-align: center; color: #495869; line-height: 1.65; }
 .register-card { padding-block: 30px; }
 .register-title { margin-bottom: 22px; }
 .register-form {

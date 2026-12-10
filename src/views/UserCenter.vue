@@ -150,15 +150,16 @@ watch([() => user.userInfo, isPurchases, revision], async ([account, purchases],
 
 <style scoped>
 .user-center { max-width: 1000px; min-height: 58vh; padding-block: clamp(28px, 4.5vw, 60px); }
-h1 { font-size: clamp(27px, 3vw, 38px); letter-spacing: -.035em; }
+h1 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.25; letter-spacing: var(--heading-tracking); }
 .identity { display: flex; align-items: center; gap: 15px; margin: 20px 0 14px; padding: 20px; border: 1px solid #31445f; border-radius: 12px; background: linear-gradient(110deg, #1c324e, #152337); }
 .identity .el-avatar { flex-shrink: 0; }
-.identity h2 { font-size: 20px; overflow-wrap: anywhere; }
+.identity h2 { font-size: 20px; line-height: 1.4; overflow-wrap: anywhere; }
+.identity div { min-width: 0; overflow-wrap: anywhere; }
 .identity p, .product small, .amount small { color: #b7c5d8; margin-top: 5px; }
 a { color: inherit; text-decoration: none; }
 .record-tabs { display: flex; gap: 24px; border-bottom: 1px solid #314157; }
 .record-tabs a { padding: 12px 1px; border-bottom: 2px solid transparent; color: #adbed5; }
-.record-tabs .active { color: #eaf3ff; border-color: #8ab5ff; }
+.record-tabs .active { color: #eaf3ff; border-color: #8ab5ff; font-weight: 600; }
 .records { margin-top: 16px; }
 .record-list { padding: 0; list-style: none; }
 .record-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-block: 14px; border-bottom: 1px solid #29394e; }
@@ -168,10 +169,11 @@ a { color: inherit; text-decoration: none; }
 .thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .thumbnail :deep(.sold-seal) { width: 62%; border-width: 2px; }
 .thumbnail :deep(.sold-seal strong) { font-size: 13px; letter-spacing: .03em; text-indent: 0; border-width: 1px; white-space: nowrap; }
-.product-copy strong { font-size: 16px; }
+.product-copy strong { font-size: 16px; font-weight: 600; line-height: 1.55; text-wrap: pretty; }
 .product:hover .product-copy strong { text-decoration: underline; }
-.product small, .amount small { display: block; font-size: 13px; }
+.product small, .amount small { display: block; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .amount { flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.amount > strong { color: var(--price-ink); font-family: var(--font-price); font-size: 18px; }
 .amount span { color: #b7c5d8; }
 .remove-listing { display: block; margin: 6px 0 0 auto; padding: 4px 8px; border: 1px solid #784652; border-radius: 5px; background: transparent; color: #ffb5bf; font: inherit; font-size: 13px; cursor: pointer; }
 .remove-listing:hover, .remove-listing:focus-visible { background: #482b36; }

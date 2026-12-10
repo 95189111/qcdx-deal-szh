@@ -204,11 +204,11 @@ async function remove(item) {
 
 <style scoped>
 .collection-page { max-width: 1000px; min-height: 58vh; padding-block: clamp(28px, 4.5vw, 60px); }
-h1 { font-size: clamp(27px, 3vw, 38px); line-height: 1.3; letter-spacing: -.035em; }
+h1 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.25; letter-spacing: var(--heading-tracking); }
 .tabs { display: flex; gap: 24px; margin: 16px 0 0; border-bottom: 1px solid #314157; }
 a { color: #b9d9ff; text-decoration: none; }
 .tabs a { color: #aebcd0; padding: 10px 1px; border-bottom: 2px solid transparent; }
-.tabs a.router-link-active { color: #eaf3ff; border-bottom-color: #8ab5ff; }
+.tabs a.router-link-active { color: #eaf3ff; border-bottom-color: #8ab5ff; font-weight: 600; }
 .tabs b, .price { font-variant-numeric: tabular-nums; }
 .tabs b { padding: 2px 6px; margin-left: 2px; font-size: 11px; border-radius: 4px; background: #213149; }
 .sheet { margin-top: 18px; }
@@ -217,9 +217,9 @@ a { color: #b9d9ff; text-decoration: none; }
 .item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; color: #edf3fa; }
 .item img { flex-shrink: 0; width: 84px; height: 76px; border-radius: 8px; object-fit: cover; background: #192538; }
 .item span, .item strong { min-width: 0; overflow-wrap: anywhere; }
-.item strong { font-size: 16px; font-weight: 630; }
-.item small { display: block; margin-top: 6px; color: #adbbce; }
-.price, .summary strong { color: #f3f7ff; font-size: 17px; font-weight: 660; }
+.item strong { font-size: 16px; font-weight: 600; line-height: 1.55; text-wrap: pretty; }
+.item small { display: block; margin-top: 6px; color: #b7c7db; font-size: 13px; line-height: 1.5; }
+.price, .summary strong { color: var(--price-ink); font-family: var(--font-price); font-size: 18px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .select-all, .summary a, .empty a { display: inline-flex; align-items: center; gap: 8px; }
 .select-all { color: #bfcee3; padding-block: 5px; }
 .quantity { display: inline-flex; align-items: center; gap: 7px; }
@@ -236,7 +236,7 @@ button:disabled { opacity: .38; cursor: default; }
 .order-lines { list-style: none; padding: 10px 0; }
 .order-lines li { display: flex; justify-content: space-between; gap: 8px; padding-block: 4px; }
 .order-lines li span { overflow-wrap: anywhere; }
-.summary strong { font-size: 21px; margin-left: 6px; }
+.summary strong { font-size: 23px; margin-left: 6px; }
 .empty { text-align: center; padding: 52px 16px; background: #101d30; border-radius: 12px; }
 .empty-icon { font-size: 34px; color: #8caedc; }
 .empty h2 { margin: 14px 0 18px; font-size: 19px; }
