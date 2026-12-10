@@ -32,11 +32,11 @@ const categories = [
 
 // 轮播接口中的活动标题可能相同，用实物图说明区分每一张。
 const bannerNotes = {
-  '/images/banner1.webp': { category: '数码产品', alt: '键盘上的白色智能手机', detail: '选购二手数码时，可以先对比价格、配件和使用成色。' },
-  '/images/banner2.webp': { category: '服饰鞋包', alt: '按大小陈列的二手手袋和钱包', detail: '浏览同学们的闲置衣物和包袋，留意尺寸、材质和实物细节。' },
-  '/images/banner3.webp': { category: '数码产品', alt: '摆放着各色便携相机的二手摊位', detail: '挑一台日常随身的相机，先看看机身外观和卖家说明。' },
-  '/images/banner4.webp': { category: '数码产品', alt: '黑色相机的取景器和背部按键', detail: '买二手相机，可以提前向卖家了解电池、镜头和机身情况。' },
-  '/images/banner5.webp': { category: '交通工具', alt: '红色车架的山地自行车', detail: '寻找校园通勤单车时，记得查看车况和约定的交易地点。' },
+  '/images/banner1.webp': { category: '数码产品', alt: '键盘上的白色智能手机', detail: '选购二手数码时，可以先对比价格、配件和使用成色。', turn: true, focus: '22% 50%' },
+  '/images/banner2.webp': { category: '服饰鞋包', alt: '按大小陈列的二手手袋和钱包', detail: '浏览同学们的闲置衣物和包袋，留意尺寸、材质和实物细节。', focus: '50% 37%' },
+  '/images/banner3.webp': { category: '数码产品', alt: '摆放着各色便携相机的二手摊位', detail: '挑一台日常随身的相机，先看看机身外观和卖家说明。', focus: '50% 59%' },
+  '/images/banner4.webp': { category: '数码产品', alt: '黑色相机的取景器和背部按键', detail: '买二手相机，可以提前向卖家了解电池、镜头和机身情况。', focus: '50% 43%' },
+  '/images/banner5.webp': { category: '交通工具', alt: '红色车架的山地自行车', detail: '寻找校园通勤单车时，记得查看车况和约定的交易地点。', focus: '50% 70%' },
 }
 const featureNote = computed(() => bannerNotes[featured.value?.image])
 
@@ -127,11 +127,10 @@ onBeforeUnmount(() => {
             @change="handleSlideChange"
           >
             <el-carousel-item v-for="(banner, index) in banners" :key="banner.id" :aria-hidden="index !== activeSlide">
-              <img class="gallery-backdrop" :src="publicImage(banner.image)" alt="" aria-hidden="true" />
               <img
                 class="banner-image"
-                :class="{ 'has-zoom': index === activeSlide || index === previousSlide }"
-                :style="{ animationPlayState: !paused && index === activeSlide ? 'running' : 'paused' }"
+                :class="{ 'turned-photo': bannerNotes[banner.image]?.turn, 'has-zoom': index === activeSlide || index === previousSlide }"
+                :style="{ objectPosition: bannerNotes[banner.image]?.focus, animationPlayState: !paused && index === activeSlide ? 'running' : 'paused' }"
                 :src="publicImage(banner.image)"
                 :alt="bannerNotes[banner.image]?.alt || banner.title"
               />
@@ -154,7 +153,16 @@ onBeforeUnmount(() => {
             :aria-label="'查看第' + (index + 1) + '张，' + (bannerNotes[banner.image]?.alt || banner.title)"
             :aria-current="activeSlide === index ? 'true' : undefined"
             @click="carousel.setActiveItem(index)"
-          ><img :src="publicImage(banner.image)" alt="" /></button>
+          >
+            <span class="thumb-frame">
+              <img
+                :class="{ 'turned-photo': bannerNotes[banner.image]?.turn }"
+                :style="{ objectPosition: bannerNotes[banner.image]?.focus }"
+                :src="publicImage(banner.image)"
+                alt=""
+              />
+            </span>
+          </button>
         </div>
       </template>
       <div v-else class="feature-empty" :aria-busy="loading">
@@ -217,10 +225,9 @@ onBeforeUnmount(() => {
 .home-page a { text-decoration: none; }
 .home-page :focus-visible { outline: 3px solid #9cc6ff; outline-offset: 3px; }
 .banner-section {
-  --gallery-height: clamp(282px, 23vw, 312px);
   display: grid;
-  grid-template-columns: minmax(280px, .88fr) minmax(280px, 1.12fr) 72px;
-  min-height: var(--gallery-height);
+  grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.1fr) 72px;
+  min-height: 240px;
   overflow: hidden;
   border: 1px solid #34445e;
   border-radius: 14px;
@@ -269,7 +276,11 @@ onBeforeUnmount(() => {
   .browse-action .el-icon { transition: transform .18s ease; }
   .browse-action:hover .el-icon { transform: translateX(2px); }
 }
-.gallery { min-width: 0; min-height: var(--gallery-height); position: relative; border-inline: 1px solid #34445e; background: #101c2c; }
+.gallery {
+  position: relative; align-self: center; min-width: 0;
+  aspect-ratio: 8 / 5; margin-block: 12px;
+  overflow: hidden; border-radius: 14px; background: #101c2c;
+}
 .gallery :deep(.el-carousel) { position: absolute; inset: 0; }
 /* Element Plus 管理计时和选中项，叠放图片实现交叉淡化。 */
 .gallery :deep(.el-carousel__item) {
@@ -280,12 +291,19 @@ onBeforeUnmount(() => {
   transition: opacity 1.25s ease-in-out;
 }
 .gallery :deep(.el-carousel__item.is-active) { opacity: 1; z-index: 1; }
-.gallery-backdrop { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(22px); opacity: .33; }
-.banner-image { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
+.gallery :deep(.el-carousel__item), .thumb-frame { container-type: size; }
+.banner-image { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* 竖拍手机横置后，照片的宽高与横幅的高宽对应，按原比例铺满。 */
+@supports (width: 1cqh) {
+  .banner-image.turned-photo, .thumb-frame img.turned-photo {
+    position: absolute; left: 50%; top: 50%; width: 100cqh; height: 100cqw;
+    translate: -50% -50%; rotate: -90deg;
+  }
+}
 .banner-image.has-zoom { animation: photo-approach var(--slide-duration) ease-out both; }
 @keyframes photo-approach {
   from { transform: scale(1); }
-  to { transform: scale(1.055); }
+  to { transform: scale(1.025); }
 }
 .carousel-controls {
   position: absolute;
@@ -314,7 +332,8 @@ onBeforeUnmount(() => {
   overflow: hidden;
   opacity: .75;
 }
-.slide-picker img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; }
+.thumb-frame { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 3px; }
+.slide-picker img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .slide-picker button[aria-current], .slide-picker button:hover { opacity: 1; border-color: #8fbaef; }
 .feature-empty { grid-column: 1 / -1; align-self: center; padding: 30px; }
 .feature-empty p { margin: 12px 0; color: #bac9dc; }
@@ -395,7 +414,7 @@ onBeforeUnmount(() => {
 .info-item h3 { font-size: 14px; font-weight: 650; }
 .info-item p { margin: 4px 0 0; color: #b5c4d6; font-size: 13px; line-height: 1.65; }
 @media(max-width: 900px) {
-  .banner-section { grid-template-columns: minmax(0, 1fr) minmax(0, .95fr) 57px; }
+  .banner-section { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr) 57px; }
   .slide-picker { padding: 7px; }
   .category-section { display: block; }
   .category-section h2 { margin-bottom: 12px; }
@@ -406,13 +425,13 @@ onBeforeUnmount(() => {
 }
 @media(max-width: 640px) {
   .home-page { width: calc(100% - 28px); padding-top: 14px; }
-  .banner-section { grid-template-columns: 1fr; --gallery-height: clamp(170px, 47vw, 230px); }
+  .banner-section { grid-template-columns: 1fr; }
   .hero-copy { padding: 16px; display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
   .feature-label { grid-column: 1 / -1; font-size: 12px; }
   .hero-copy h1 { font-size: clamp(22px, 5.5vw, 30px); margin: 0; }
   .feature-description { display: none; }
   .browse-action { align-self: center; margin: 0; min-height: 36px; font-size: 12px; gap: 4px; padding: 6px 9px; }
-  .gallery { grid-row: 1; border: 0; border-bottom: 1px solid #34445e; }
+  .gallery { grid-row: 1; margin: 8px 8px 0; border-radius: 10px; }
   .carousel-controls { bottom: 6px; right: 6px; }
   .carousel-controls button { width: 32px; height: 32px; }
   .slide-picker { flex-direction: row; gap: 6px; padding: 7px 12px; border-top: 1px solid #34445e; }
