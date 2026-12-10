@@ -61,15 +61,18 @@ async function loadFeatured() {
   }
 }
 
+let latestRequest = 0
 async function loadLatest() {
-  loadingProducts.value = true
+  const request = ++latestRequest
+  loadingProducts.value = latestProducts.value.length === 0
   productsError.value = false
   try {
-    latestProducts.value = (await getLatestProducts()).data
+    const result = await getLatestProducts()
+    if (request === latestRequest) latestProducts.value = result.data
   } catch {
-    productsError.value = true
+    if (request === latestRequest) productsError.value = true
   } finally {
-    loadingProducts.value = false
+    if (request === latestRequest) loadingProducts.value = false
   }
 }
 
@@ -90,10 +93,14 @@ onMounted(() => {
   motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)')
   syncMotionPreference()
   motionPreference.addEventListener('change', syncMotionPreference)
+  window.addEventListener('qcdx:market-change', loadLatest)
   loadFeatured()
   loadLatest()
 })
-onBeforeUnmount(() => motionPreference?.removeEventListener('change', syncMotionPreference))
+onBeforeUnmount(() => {
+  motionPreference?.removeEventListener('change', syncMotionPreference)
+  window.removeEventListener('qcdx:market-change', loadLatest)
+})
 </script>
 
 <template>

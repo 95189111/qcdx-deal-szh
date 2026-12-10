@@ -3,7 +3,6 @@
     <div class="container">
       <div class="page-header">
         <h1>发布商品</h1>
-        <p v-if="!user.userInfo">先<router-link :to="{ name: 'login', query: { redirect: '/publish' } }">登录</router-link>再发布，可在个人中心查看商品。</p>
       </div>
 
       <div class="publish-layout">
@@ -162,6 +161,7 @@
 
 <script setup>
 import { ref, reactive } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Location, Picture, Plus, ZoomIn } from '@element-plus/icons-vue'
 import { publish } from '../api/index'
@@ -170,6 +170,7 @@ import { useUserStore } from '../stores/user'
 
 const busy = ref(false)
 const user = useUserStore()
+const router = useRouter()
 const publishedId = ref(null)
 
 // 表单、图片上传器、图片预览url、预览图层开关响应式数据对象
@@ -232,6 +233,11 @@ const handlePictureCardPreview = (uploadFile) => {
 // 提交按钮回调函数
 const handleSubmit = async () => {
   if (busy.value) return
+  const seller = user.userInfo
+  if (!seller) {
+    router.replace({ name: 'login', query: { redirect: '/publish' } })
+    return
+  }
   busy.value = true
   try {
     if (!await formRef.value.validate().catch(() => false)) return
@@ -239,7 +245,7 @@ const handleSubmit = async () => {
       ElMessage.warning('请上传至少一张商品图片')
       return
     }
-    const result = await publish({ ...form, images: uploadFiles.value.map(file => file.raw), seller: user.userInfo })
+    const result = await publish({ ...form, images: uploadFiles.value.map(file => file.raw), seller })
     handleReset()
     publishedId.value = result.data.id
     ElMessage.success('商品发布成功')
@@ -333,8 +339,6 @@ const handleReset = () => {
   .preview-image { aspect-ratio: 16 / 8; }
 }
 .page-header { margin-bottom: 24px; }
-.page-header p { margin-top: 10px; color: #b7c5d8; }
-.page-header a { color: #a9ceff; text-underline-offset: 3px; }
 .page-header h1 { color: #f1f7ff; font-size: clamp(30px,3.4vw,48px); line-height: 1.16; letter-spacing: -.04em; }
 .publish-form-card {
   position: relative; padding: clamp(20px,4vw,44px);

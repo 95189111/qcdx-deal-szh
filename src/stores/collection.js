@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from './user'
 
@@ -37,6 +38,7 @@ function readEntries(scope) {
 
 export const useCollectionStore = defineStore('collection', () => {
   const user = useUserStore()
+  const router = useRouter()
   const scope = computed(() => collectionScope(user.userInfo))
   const entries = shallowRef(new Map())
 
@@ -97,6 +99,10 @@ export const useCollectionStore = defineStore('collection', () => {
   function addToCart(product) {
     const id = String(product.id)
     if (product.status === '已售出' || inCart(id)) return
+    if (!user.userInfo) {
+      router.push({ name: 'login', query: { redirect: '/product/' + id } })
+      return
+    }
     if (save('cart', id, { kind: 'cart', id, addedAt: Date.now(), selected: true, quantity: 1 })) {
       ElMessage.success('已添加到购物车')
     }

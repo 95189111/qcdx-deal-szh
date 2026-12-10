@@ -84,7 +84,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Close, Filter, Goods, Search as SearchIcon } from '@element-plus/icons-vue'
 import ProductCard from '@/components/ProductCard.vue'
@@ -113,11 +113,18 @@ function setFilters(category, keyword) {
 }
 const handleSearch = () => setFilters(selectedCategory.value, searchKeyword.value)
 
+const refreshCatalog = () => { retry.value++ }
+onMounted(() => window.addEventListener('qcdx:market-change', refreshCatalog))
+onUnmounted(() => window.removeEventListener('qcdx:market-change', refreshCatalog))
+
+watch([appliedCategory, appliedKeyword], ([category, keyword]) => {
+  selectedCategory.value = category
+  searchKeyword.value = keyword
+}, { immediate: true })
+
 watch([appliedCategory, appliedKeyword, retry], async ([category, keyword], _, onCleanup) => {
   let active = true
   onCleanup(() => { active = false })
-  selectedCategory.value = category
-  searchKeyword.value = keyword
   loading.value = true
   loadError.value = false
   try {

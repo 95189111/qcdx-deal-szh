@@ -57,6 +57,9 @@ const showConfirmation = ref(false)
 const buying = ref(false)
 const purchased = ref(false)
 watch([() => user.userInfo?.username, () => user.userInfo?.id, isCart], () => {
+  if (!user.userInfo && showConfirmation.value && isCart.value) {
+    router.replace({ name: 'login', query: { redirect: '/cart' } })
+  }
   confirmation.value = null
   showConfirmation.value = false
   purchased.value = false

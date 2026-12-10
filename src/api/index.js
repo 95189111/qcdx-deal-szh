@@ -1,11 +1,11 @@
 import axios from 'axios'
 import { filterProducts } from './productCategories'
 import {
-  isPublishedId, readPublishedProduct, readPublishedProducts, savePublishedProduct,
+  isPublishedId, readPublishedProduct, readPublishedProducts, requireMarketAccount, savePublishedProduct,
   savePurchases, withSaleStatus,
 } from './publishedProducts'
 import { ElMessage } from 'element-plus'
-export { isMyListing, readMyListings, readMyPurchases } from './publishedProducts'
+export { deletePublishedProduct, isMyListing, readMyListings, readMyPurchases } from './publishedProducts'
 
 const service = axios.create({
   baseURL: '/api',
@@ -72,13 +72,18 @@ export const getDetail = async (id) => {
 
 // 发布商品
 export const publish = async ({ images, seller, ...fields }) => {
+  try {
+    requireMarketAccount(seller, '发布商品')
+  } catch (error) {
+    return reportAccountError(error)
+  }
   // 图片是浏览器选择的本地文件，仅将商品字段送到课堂接口校验。
   const result = await service.post('/product/publish', fields)
   try {
     const id = await savePublishedProduct(fields, images, seller)
     return { ...result, data: { id } }
   } catch (error) {
-    ElMessage.error('商品未保存，请检查浏览器存储空间后重试')
+    ElMessage.error(error instanceof DOMException ? '商品未保存，请检查浏览器存储空间后重试' : error.message)
     throw error
   }
 }

@@ -109,7 +109,8 @@ const handleLogin = async () => {
     userStore.setUserInfo(response.data.userInfo)
     const destination = route.query.redirect
     const returnPaths = ['/user', '/user?tab=purchases', '/cart', '/publish']
-    router.replace(returnPaths.includes(destination) ? destination : '/')
+    const productDetail = typeof destination === 'string' && /^\/product\/(?:[0-9]+|local-[1-9]\d*)$/.test(destination)
+    router.replace(returnPaths.includes(destination) || productDetail ? destination : '/')
     ElMessage.success('登录成功')
   } catch {
     // 接口错误由响应拦截器统一提示

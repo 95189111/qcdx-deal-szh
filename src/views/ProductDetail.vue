@@ -18,6 +18,7 @@
               fit="contain"
               class="main-image"
             />
+            <SoldStamp v-if="product.status === '已售出'" />
           </div>
           <div class="gallery-tools">
             <span class="image-index" aria-label="商品图片">
@@ -119,24 +120,32 @@
           </div>
         </el-card>
       </div>
-      <el-empty v-if="!loading && !product" description="暂无商品详情" />
+      <el-empty v-if="!loading && !product" :description="unavailable ? '商品已下架' : '暂无商品详情'">
+        <router-link to="/product-list">返回商品集市</router-link>
+      </el-empty>
     </div>
   </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ChatSquare, FullScreen, Picture, ShoppingCart, Star, StarFilled, ZoomIn } from '@element-plus/icons-vue'
 import { publicImage } from '../assets/publicImage'
 import { getDetail } from '../api/index'
 import { useCollectionStore } from '../stores/collection'
+import SoldStamp from '../components/SoldStamp.vue'
 
 const route = useRoute()
 // 获取商品详情数据
 const product = ref(null)
 const loading = ref(true)
+const unavailable = ref(false)
+const revision = ref(0)
+const refreshProduct = () => { revision.value++ }
+onMounted(() => window.addEventListener('qcdx:market-change', refreshProduct))
+onUnmounted(() => window.removeEventListener('qcdx:market-change', refreshProduct))
 const selected = ref(0)
 const gallery = ref(null)
 const magnified = ref(false)
@@ -151,18 +160,24 @@ function moveFocus(event) {
   frame.style.setProperty('--focus-y', (event.clientY - top) / height * 100 + '%')
 }
 
-watch(() => route.params.id, async (id, _, onCleanup) => {
+watch([() => route.params.id, revision], async ([id], [previousId], onCleanup) => {
   let active = true
   onCleanup(() => {
     active = false
   })
-  product.value = null
-  selected.value = 0
-  magnified.value = false
-  loading.value = true
+  if (id !== previousId) {
+    product.value = null
+    selected.value = 0
+    magnified.value = false
+    unavailable.value = false
+    loading.value = true
+  }
   try {
     const result = await getDetail(id)
-    if (active) product.value = result.data
+    if (active) {
+      product.value = result.data
+      unavailable.value = !result.data
+    }
   } catch {
     // 接口错误由响应拦截器提示
   } finally {

@@ -1,8 +1,10 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { Box, ShoppingBag } from '@element-plus/icons-vue'
-import { readMyListings, readMyPurchases } from '../api/index'
+import SoldStamp from '../components/SoldStamp.vue'
+import { deletePublishedProduct, readMyListings, readMyPurchases } from '../api/index'
 import { publicImage } from '../assets/publicImage'
 import { useUserStore } from '../stores/user'
 
@@ -12,10 +14,30 @@ const isPurchases = computed(() => route.query.tab === 'purchases')
 const rows = shallowRef([])
 const loading = ref(false)
 const failed = ref(false)
+const pendingDeletion = shallowRef(null)
+const deleting = ref(false)
 const revision = ref(0)
 const reload = () => { revision.value++ }
 onMounted(() => window.addEventListener('qcdx:market-change', reload))
 onUnmounted(() => window.removeEventListener('qcdx:market-change', reload))
+
+watch([() => user.userInfo, isPurchases], () => { pendingDeletion.value = null }, { flush: 'sync' })
+
+async function confirmDeletion() {
+  const product = pendingDeletion.value
+  if (!product || deleting.value) return
+  deleting.value = true
+  try {
+    await deletePublishedProduct(user.userInfo, product.id)
+    if (pendingDeletion.value === product) ElMessage.success('商品已删除')
+  } catch (error) {
+    if (pendingDeletion.value === product) ElMessage.error(error.message || '删除失败，请重试')
+    reload()
+  } finally {
+    pendingDeletion.value = null
+    deleting.value = false
+  }
+}
 
 const money = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 })
 const dateTime = new Intl.DateTimeFormat('zh-CN', {
@@ -76,8 +98,11 @@ watch([() => user.userInfo, isPurchases, revision], async ([account, purchases],
         <ul v-else-if="rows.length" class="record-list">
           <li v-for="row in rows" :key="row.key">
             <router-link class="product" :to="'/product/' + row.product.id">
-              <img :src="publicImage(row.product.image)" alt="" loading="lazy" />
-              <span>
+              <span class="thumbnail">
+                <img :src="publicImage(row.product.image)" alt="" loading="lazy" />
+                <SoldStamp v-if="!isPurchases && row.product.status === '已售出'" aria-hidden="true" />
+              </span>
+              <span class="product-copy">
                 <strong>{{ row.product.title }}</strong>
                 <small>{{ isPurchases ? '成交时间' : '发布时间' }} · {{ row.time }}</small>
               </span>
@@ -87,6 +112,10 @@ watch([() => user.userInfo, isPurchases, revision], async ([account, purchases],
               <span v-if="isPurchases"> × {{ row.quantity }}</span>
               <small v-if="isPurchases">小计 ¥{{ money.format(row.total) }}</small>
               <small v-else>{{ row.product.status }}</small>
+              <button v-if="!isPurchases && row.product.status === '在售'" type="button" class="remove-listing"
+                :aria-label="'删除商品：' + row.product.title" :disabled="deleting" @click="pendingDeletion = row.product">
+                删除商品
+              </button>
             </div>
           </li>
         </ul>
@@ -96,6 +125,15 @@ watch([() => user.userInfo, isPurchases, revision], async ([account, purchases],
           <router-link class="action" :to="isPurchases ? '/product-list' : '/publish'">{{ isPurchases ? '去逛集市' : '发布商品' }}</router-link>
         </div>
       </section>
+      <el-dialog :model-value="!!pendingDeletion" title="删除商品" width="min(420px, calc(100% - 32px))"
+        :show-close="!deleting" :close-on-click-modal="!deleting" :close-on-press-escape="!deleting"
+        @update:model-value="pendingDeletion = null">
+        <p v-if="pendingDeletion">确定删除「{{ pendingDeletion.title }}」吗？删除后将从集市和你的发布记录中移除。</p>
+        <template #footer>
+          <el-button :disabled="deleting" @click="pendingDeletion = null">取消</el-button>
+          <el-button type="danger" :loading="deleting" @click="confirmDeletion">确认删除</el-button>
+        </template>
+      </el-dialog>
     </template>
     <div v-else class="state">
       <p>登录后可以查看自己的商品和交易记录</p>
@@ -119,13 +157,18 @@ a { color: inherit; text-decoration: none; }
 .record-list { padding: 0; list-style: none; }
 .record-list li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-block: 14px; border-bottom: 1px solid #29394e; }
 .product { min-width: 0; display: flex; align-items: center; gap: 15px; }
-.product span { min-width: 0; overflow-wrap: anywhere; }
-.product img { flex-shrink: 0; width: 84px; height: 76px; object-fit: cover; border-radius: 8px; background: #192538; }
-.product strong { font-size: 16px; }
-.product:hover strong { text-decoration: underline; }
+.product-copy { min-width: 0; overflow-wrap: anywhere; }
+.thumbnail { position: relative; flex-shrink: 0; width: 84px; height: 76px; overflow: hidden; border-radius: 8px; background: #192538; }
+.thumbnail img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.thumbnail :deep(.sold-seal) { width: 62%; border-width: 2px; }
+.thumbnail :deep(.sold-seal strong) { font-size: 13px; letter-spacing: .03em; text-indent: 0; border-width: 1px; white-space: nowrap; }
+.product-copy strong { font-size: 16px; }
+.product:hover .product-copy strong { text-decoration: underline; }
 .product small, .amount small { display: block; font-size: 13px; }
 .amount { flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .amount span { color: #b7c5d8; }
+.remove-listing { display: block; margin: 6px 0 0 auto; padding: 4px 8px; border: 1px solid #784652; border-radius: 5px; background: transparent; color: #ffb5bf; font: inherit; font-size: 13px; cursor: pointer; }
+.remove-listing:hover, .remove-listing:focus-visible { background: #482b36; }
 .state { margin-top: 16px; padding: 46px 16px; border-radius: 12px; background: #101d30; text-align: center; }
 .state .el-icon { font-size: 34px; color: #8caedc; }
 .state h2 { font-size: 19px; margin-top: 12px; }
@@ -134,7 +177,9 @@ a { color: inherit; text-decoration: none; }
 @media (max-width: 600px) {
   .identity { padding: 16px; }
   .product { gap: 10px; }
-  .product img { width: 60px; height: 60px; }
+  .thumbnail { width: 60px; height: 60px; }
+  .thumbnail :deep(.sold-seal) { width: 70%; }
+  .thumbnail :deep(.sold-seal strong) { font-size: 12px; }
   .record-list li { flex-wrap: wrap; }
   .product { flex: 1 1 192px; }
   .amount { margin-left: auto; }

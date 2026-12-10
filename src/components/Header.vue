@@ -24,7 +24,7 @@ const onCommand = (command) => {
   if (command === 'logout') user.setUserInfo(null)
 }
 watch(() => user.userInfo, info => {
-  if (!info && route.name === 'user') {
+  if (!info && route.meta.requiresAuth) {
     router.replace({ name: 'login', query: { redirect: route.fullPath } })
   }
 })
@@ -61,7 +61,7 @@ watch(() => user.userInfo, info => {
       <el-dropdown v-else trigger="hover" @command="onCommand">
         <button class="profile" type="button">
           <el-avatar :size="30" :src="publicImage(user.userInfo?.avatar)" />
-          <span class="username">{{ user.userInfo?.nickname }}</span>
+          <span class="username" :title="user.userInfo.nickname || user.userInfo.username">{{ user.userInfo.nickname || user.userInfo.username }}</span>
           <el-icon><ArrowDown /></el-icon>
         </button>
         <template #dropdown>
@@ -126,8 +126,16 @@ a { color: inherit; text-decoration: none; }
 .publish:hover { background: #3271df; }
 .auth-links { gap: 7px; }
 .auth-links span { color: #697e9f; }
-.profile { gap: 6px; color: #eaf3ff; font: inherit; font-weight: 600; }
-.username { max-width: 7em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile {
+  gap: 8px;
+  min-height: 38px;
+  padding: 3px 4px;
+  color: #eaf3ff;
+  font: 500 14px/1.6 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+}
+.profile .el-avatar, .profile .el-icon { flex-shrink: 0; }
+.profile .el-icon { color: #aabedc; font-size: 12px; }
+.username { max-width: 8em; letter-spacing: .035em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 960px) { .collection-link span { display: none; } }
 @media (max-width: 900px) {
   .topbar-inner { width: calc(100% - 32px); flex-wrap: wrap; gap: 8px 12px; padding-block: 9px; }

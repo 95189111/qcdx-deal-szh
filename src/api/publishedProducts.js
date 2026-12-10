@@ -119,6 +119,7 @@ export async function readPublishedProduct(id) {
 }
 
 export async function savePublishedProduct(fields, images, seller) {
+  requireMarketAccount(seller, '发布商品')
   const photos = await Promise.all(images.map(async image => {
     if (image instanceof Blob) return image
     const response = await fetch(image)
@@ -128,29 +129,42 @@ export async function savePublishedProduct(fields, images, seller) {
   const time = new Date()
   const publishTime = time.toLocaleDateString('sv-SE') + ' ' +
     time.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
-  const key = await withStore('readwrite', store => store.add({
-    ...fields,
-    seller: {
-      id: seller?.id ?? null,
-      username: seller?.username || '',
-      nickname: seller?.nickname || seller?.username || '校园用户',
-      avatar: seller?.avatar || '/images/avatar.png',
-      school: seller?.school || '',
-    },
-    photos,
-    publishTime,
-    viewCount: 0,
-    status: '在售',
-  }))
+  const key = await transact(['products'], 'readwrite', async tx => {
+    const account = requireMarketAccount(seller, '发布商品')
+    const id = await readRequest(tx.objectStore('products').add({
+      ...fields,
+      seller: {
+        id: account.id ?? null,
+        username: account.username || '',
+        nickname: account.nickname || account.username,
+        avatar: account.avatar || '/images/avatar.png',
+        school: account.school || '',
+      },
+      photos,
+      publishTime,
+      viewCount: 0,
+      status: '在售',
+    }))
+    requireMarketAccount(seller, '发布商品')
+    return id
+  })
   notifyChange()
   return localPrefix + key
 }
 
 const hasId = user => user?.id != null && String(user.id).trim() !== ''
 
-function buyerKey(user) {
+function accountKey(user) {
   if (hasId(user)) return 'id:' + user.id
   return user?.username?.trim() ? 'username:' + user.username.trim() : null
+}
+
+export function requireMarketAccount(user, action) {
+  let current
+  try { current = JSON.parse(localStorage.getItem('userInfo')) } catch { /* 无法读取登录信息。 */ }
+  if (!accountKey(user) || !accountKey(current)) throw new Error('请先登录后再' + action)
+  if (accountKey(current) !== accountKey(user)) throw new Error('登录账号已变化，请重新' + action)
+  return current
 }
 
 export function isMyListing(user, product) {
@@ -162,11 +176,29 @@ export function isMyListing(user, product) {
 }
 
 export async function readMyListings(user) {
-  if (!buyerKey(user)) return []
+  if (!accountKey(user)) return []
   const products = await withStore('readonly', store =>
     collectPublished(store, undefined, product => isMyListing(user, product))
   )
   return withSaleStatus(products)
+}
+
+export async function deletePublishedProduct(user, id) {
+  requireMarketAccount(user, '删除商品')
+  if (!isPublishedId(id)) throw new Error('只能删除自己发布的在售商品')
+  const key = Number(id.slice(localPrefix.length))
+  await transact(['products', 'purchases'], 'readwrite', async tx => {
+    const account = requireMarketAccount(user, '删除商品')
+    const products = tx.objectStore('products')
+    const record = await readRequest(products.get(key))
+    if (!record) throw new Error('商品已删除')
+    if (!isMyListing(account, record)) throw new Error('只能删除自己发布的商品')
+    const receipt = await readRequest(tx.objectStore('purchases').getKey(id))
+    if (record.status !== '在售' || receipt !== undefined) throw new Error('已售出的商品需要保留成交记录，无法删除')
+    await readRequest(products.delete(key))
+    requireMarketAccount(user, '删除商品')
+  })
+  notifyChange()
 }
 
 export async function withSaleStatus(products) {
@@ -185,7 +217,7 @@ export async function withSaleStatus(products) {
 }
 
 export async function readMyPurchases(user) {
-  const owner = buyerKey(user)
+  const owner = accountKey(user)
   if (!owner) return []
   const receipts = await transact(['purchases'], 'readonly', tx =>
     readRequest(tx.objectStore('purchases').index('buyer').getAll(owner))
@@ -198,20 +230,14 @@ export async function readMyPurchases(user) {
 }
 
 export async function savePurchases(user, rows, builtInProducts) {
-  const owner = buyerKey(user)
-  if (!owner) throw new Error('请先登录后购买')
+  const owner = accountKey(requireMarketAccount(user, '购买'))
   if (!rows.length) throw new Error('请选择要购买的商品')
-  function checkSession() {
-    let active = null
-    try { active = JSON.parse(localStorage.getItem('userInfo')) } catch { /* 无法确认登录身份。 */ }
-    if (buyerKey(active) !== owner) throw new Error('登录账号已变化，请重新确认购买')
-  }
   const purchasedAt = new Date().toISOString()
   const orderId = 'order-' + Date.now() + '-' + crypto.getRandomValues(new Uint32Array(1))[0]
   const catalog = new Map(builtInProducts.map(product => [String(product.id), product]))
   // 每件二手商品只能成交一次。唯一主键和同一个事务保证整单同时成交或回滚。
   await transact(['products', 'purchases'], 'readwrite', async tx => {
-    checkSession()
+    requireMarketAccount(user, '购买')
     const sales = tx.objectStore('purchases')
     let orderCents = 0
     for (const { product: shown, quantity, cartToken } of rows) {
@@ -252,7 +278,7 @@ export async function savePurchases(user, rows, builtInProducts) {
         cartToken,
       }))
     }
-    checkSession()
+    requireMarketAccount(user, '购买')
   })
   notifyChange()
   return { orderId, purchasedAt }

@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Check, Location, ShoppingCart, Star, StarFilled, View } from '@element-plus/icons-vue'
 import { publicImage } from '../assets/publicImage'
 import { useCollectionStore } from '../stores/collection'
+import SoldStamp from './SoldStamp.vue'
 
 const props = defineProps({
   product: { type: Object, required: true },
@@ -18,8 +19,9 @@ const cartLabel = computed(() => sold.value ? '已售出' : added.value ? '已�
 <template>
   <article class="product-card">
     <div class="image-wrapper">
-      <img :src="publicImage(product.image)" :alt="product.title" loading="lazy" />
-      <span class="condition-tag">{{ product.condition }}{{ sold ? ' · 已售出' : '' }}</span>
+      <img :src="publicImage(product.image)" :alt="product.title" :class="{ sold }" loading="lazy" />
+      <SoldStamp v-if="sold" />
+      <span v-else class="condition-tag">{{ product.condition }}</span>
     </div>
     <div class="card-content">
       <h3 class="title"><router-link :to="'/product/' + product.id">{{ product.title }}</router-link></h3>
@@ -76,6 +78,7 @@ const cartLabel = computed(() => sold.value ? '已售出' : added.value ? '已�
 }
 .image-wrapper { position: relative; aspect-ratio: 1.5; overflow: hidden; background: #1a2535; }
 .image-wrapper img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.image-wrapper img.sold { filter: grayscale(.75); }
 .condition-tag {
   position: absolute;
   bottom: 9px;

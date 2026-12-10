@@ -57,11 +57,11 @@
             />
           </el-form-item>
 
-          <el-form-item label="学校" prop="school">
+          <el-form-item label="学院名称" prop="school">
             <el-input
-              v-model="form.school"
+              v-model.trim="form.school"
               autocomplete="organization"
-              placeholder="请输入学校名称"
+              placeholder="请输入学院名称"
               size="large"
               :prefix-icon="School"
             />
@@ -162,7 +162,7 @@ const rules = {
     { required: true, message: '请确认密码', trigger: 'blur' },
     { validator: validateConfirmPassword, trigger: 'blur' },
   ],
-  school: [{ required: true, message: '请输入学校名称', trigger: 'blur' }],
+  school: [{ required: true, message: '请输入学院名称', trigger: 'blur' }],
   studentId: [{ required: true, message: '请输入学号', trigger: 'blur' }],
 }
 

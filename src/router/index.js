@@ -31,20 +31,22 @@ const router = createRouter({
     },
     { path: '/product-list', name: 'product-list', component: ProductList },
     { path: '/product/:id', name: 'product-detail', component: ProductDetail },
-    { path: '/publish', name: 'publish', component: Publish },
+    { path: '/publish', name: 'publish', component: Publish, meta: { requiresAuth: true } },
     { path: '/cart', name: 'cart', component: CollectionView },
     { path: '/favorites', name: 'favorites', component: CollectionView },
     {
       path: '/user',
       name: 'user',
       component: () => import('../views/UserCenter.vue'),
-      beforeEnter: to => Boolean(useUserStore().userInfo) || {
-        name: 'login',
-        query: { redirect: to.query.tab === 'purchases' ? '/user?tab=purchases' : '/user' },
-        replace: true,
-      },
+      meta: { requiresAuth: true },
     },
   ]
+})
+
+router.beforeEach(to => {
+  if (to.meta.requiresAuth && !useUserStore().isLoggedIn()) {
+    return { name: 'login', query: { redirect: to.fullPath }, replace: true }
+  }
 })
 
 export default router
