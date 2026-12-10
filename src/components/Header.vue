@@ -79,6 +79,7 @@ watch(() => user.userInfo, info => {
 
 <style scoped>
 .topbar {
+  font-family: var(--font-ui);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -127,7 +128,7 @@ a { color: inherit; text-decoration: none; }
   .brand:hover small { color: #d2f4fb; }
 }
 .nav { gap: 20px; margin-left: 15px; }
-.nav a, .auth-links a { font-weight: 600; padding-block: 9px; color: #aabedc; white-space: nowrap; }
+.nav a, .auth-links a { font-weight: 500; line-height: 1.5; letter-spacing: .035em; padding-block: 9px; color: #bfd0e5; white-space: nowrap; }
 .nav a.router-link-exact-active, .nav a:hover, .auth-links a:hover { color: #f2f6ff; }
 .nav a.router-link-exact-active { box-shadow: inset 0 -2px #7eaaff; }
 .collection-link { border: 0; padding-inline: 0; background: none; font: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-width: 24px; font-size: 18px; }
@@ -141,7 +142,7 @@ a { color: inherit; text-decoration: none; }
 .search input { width: clamp(120px, 16vw, 210px); height: 36px; border: 0; background: transparent; outline: none; font: inherit; color: inherit; }
 .publish {
   --glass-start: 99 66 147; --glass-end: 143 66 106; --glass-edge: 255 194 218;
-  gap: 5px; white-space: nowrap; padding: 9px 15px; border-radius: 99px; color: #fff6fc; font-weight: 650;
+  gap: 5px; white-space: nowrap; padding: 9px 15px; border-radius: 99px; color: #fff6fc; font-weight: 500; letter-spacing: .035em;
 }
 .publish .el-icon { color: #ffdae4; }
 .auth-links { gap: 7px; }
@@ -151,7 +152,7 @@ a { color: inherit; text-decoration: none; }
   min-height: 38px;
   padding: 3px 4px;
   color: #eaf3ff;
-  font: 500 14px/1.6 "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  font: 500 14px/1.6 var(--font-ui);
 }
 .profile .el-avatar, .profile .el-icon { flex-shrink: 0; }
 .profile .el-icon { color: #aabedc; font-size: 12px; }

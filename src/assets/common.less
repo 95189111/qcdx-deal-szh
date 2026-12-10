@@ -1,3 +1,15 @@
+@font-face {
+  font-family: "Noto Serif SC Headings";
+  src: url("./fonts/noto-serif-sc-headings.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans SC Interface";
+  src: url("./fonts/noto-sans-sc-ui.woff2") format("woff2");
+  font-weight: 400 500;
+  font-display: swap;
+}
 * { box-sizing: border-box; }
 html.dark {
   --paper: #111a29;
@@ -27,6 +39,8 @@ html.dark {
   --el-border-color-light: #213653;
   --el-border-radius-base: 9px;
   --font-heading: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif;
+  --font-editorial: "Noto Serif SC Headings", "Songti SC", "Source Han Serif SC", "SimSun", serif;
+  --font-ui: "Noto Sans SC Interface", var(--font-heading);
   --el-font-family: "Inter", var(--font-heading);
   --font-price: "Inter", "Segoe UI", "Helvetica Neue", Arial, var(--font-heading);
   --heading-tracking: .025em;

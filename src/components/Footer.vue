@@ -35,6 +35,7 @@
 
 <style scoped>
 .footer {
+  font-family: var(--font-ui);
   color: #b5c3d6;
   background: #0f1a2a;
   border-top: 1px solid #2c3b52;
@@ -45,7 +46,7 @@
   gap: clamp(20px, 4vw, 60px);
   padding: 34px 0 26px;
 }
-h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; line-height: 1.45; letter-spacing: var(--heading-tracking); color: #ecf1f8; }
+h2 { margin: 0 0 10px; font-family: var(--font-editorial); font-size: 17px; font-weight: 600; line-height: 1.45; letter-spacing: .045em; color: #ecf1f8; }
 .about h2 { font-size: 18px; }
 p, a, details { margin: 0; font-size: 14px; line-height: 1.8; }
 .about p, details p { max-inline-size: 28em; text-wrap: pretty; }

@@ -204,13 +204,14 @@ async function remove(item) {
 
 <style scoped>
 .collection-page { max-width: 1000px; min-height: 58vh; padding-block: clamp(28px, 4.5vw, 60px); }
-h1 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.25; letter-spacing: var(--heading-tracking); }
+h1, .empty h2 { font-family: var(--font-editorial); font-weight: 600; }
+h1 { font-size: clamp(32px, 3.4vw, 46px); line-height: 1.35; letter-spacing: .055em; }
 .tabs { display: flex; gap: 24px; margin: 16px 0 0; border-bottom: 1px solid #314157; }
 a { color: #b9d9ff; text-decoration: none; }
-.tabs a { color: #aebcd0; padding: 10px 1px; border-bottom: 2px solid transparent; }
-.tabs a.router-link-active { color: #eaf3ff; border-bottom-color: #8ab5ff; font-weight: 600; }
+.tabs a { font-family: var(--font-ui); letter-spacing: .03em; color: #bfcee0; padding: 10px 1px; border-bottom: 2px solid transparent; }
+.tabs a.router-link-active { color: #eaf3ff; border-bottom-color: #8ab5ff; font-weight: 500; }
 .tabs b, .price { font-variant-numeric: tabular-nums; }
-.tabs b { padding: 2px 6px; margin-left: 2px; font-size: 11px; border-radius: 4px; background: #213149; }
+.tabs b { padding: 2px 6px; margin-left: 2px; font-family: var(--font-price); font-size: 12px; font-weight: 600; letter-spacing: normal; border-radius: 4px; background: #213149; }
 .sheet { margin-top: 18px; }
 .rows { position: relative; list-style: none; margin: 0; padding: 0; }
 .rows li { display: flex; align-items: center; gap: 20px; padding: 14px 0; border-bottom: 1px solid #29394e; }
@@ -239,8 +240,8 @@ button:disabled { opacity: .38; cursor: default; }
 .summary strong { font-size: 23px; margin-left: 6px; }
 .empty { text-align: center; padding: 52px 16px; background: #101d30; border-radius: 12px; }
 .empty-icon { font-size: 34px; color: #8caedc; }
-.empty h2 { margin: 14px 0 18px; font-size: 19px; }
-.empty a { background: #285daf; color: white; padding: 10px 16px; border-radius: 7px; }
+.empty h2 { margin: 14px 0 18px; font-size: clamp(21px, 1.7vw, 24px); line-height: 1.5; letter-spacing: .04em; }
+.empty a { font-family: var(--font-ui); font-weight: 500; letter-spacing: .035em; background: #285daf; color: white; padding: 10px 16px; border-radius: 7px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: hover) {
   .item:hover strong, .summary a:hover { text-decoration: underline; text-underline-offset: 3px; }
